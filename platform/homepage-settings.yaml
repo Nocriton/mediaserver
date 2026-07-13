@@ -1,0 +1,46 @@
+---
+# Homepage Dashboard Configuration - Settings
+# For more options visit https://gethomepage.dev/latest/configs/settings
+
+title: MediaServer Dashboard
+favicon: https://cdn-icons-png.flaticon.com/512/3503/3503786.png
+
+background:
+  image: https://images.unsplash.com/photo-1574375927938-d5a98e8ffe85?w=1920
+  blur: sm
+  saturate: 50
+  brightness: 50
+  opacity: 50
+
+theme: dark
+color: slate
+
+layout:
+  Media Management:
+    style: row
+    columns: 4
+  Downloads:
+    style: row
+    columns: 2
+  Photos:
+    style: row
+    columns: 1
+  Management:
+    style: row
+    columns: 4
+  Utilities:
+    style: row
+    columns: 4
+  Storage:
+    style: row
+    columns: 1
+
+headerStyle: boxed
+statusStyle: dot
+quicklaunch:
+  searchDescriptions: true
+  hideInternetSearch: false
+  showSearchSuggestions: true
+  hideVisitURL: false
+
+showStats: true

@@ -1,0 +1,185 @@
+# ============================================================
+# CLIMATE & VELUX AUTOMATIONS
+# ============================================================
+# HOW TO ADD:
+# Option A (Recommended): Settings → Automations → + Add → 
+#   3-dot menu → "Edit as YAML" → paste each automation block
+#
+# Option B (File-based): Add to /config/automations.yaml
+#   or include in configuration.yaml as:
+#   automation: !include_dir_merge_list automations/
+# ============================================================
+
+# ─────────────────────────────────────────────────────────────
+# 1. VELUX LÜFTEN — Fenster öffnen wenn CO₂ zu hoch
+# ─────────────────────────────────────────────────────────────
+- id: velux_co2_lueften
+  alias: "VELUX: Lüften bei hohem CO₂"
+  description: "Öffnet VELUX Dachfenster automatisch wenn CO₂ > 1000ppm (nachts nur leicht)"
+  mode: single
+  trigger:
+    - platform: numeric_state
+      entity_id: sensor.velux_sensor_carbon_dioxide_sensor
+      above: 1000
+      for:
+        minutes: 5
+  condition:
+    - condition: state
+      entity_id: cover.velux_window_roof_window
+      state: "closed"
+    # Nur öffnen wenn es nicht regnet (weather check)
+    - condition: not
+      conditions:
+        - condition: state
+          entity_id: weather.forecast_home
+          state: "rainy"
+        - condition: state
+          entity_id: weather.forecast_home
+          state: "pouring"
+        - condition: state
+          entity_id: weather.forecast_home
+          state: "lightning-rainy"
+  action:
+    - service: cover.set_cover_position
+      target:
+        entity_id:
+          - cover.velux_window_roof_window
+          - cover.velux_window_roof_window_2
+      data:
+        position: 15  # Nur leicht öffnen (15%)
+    - service: notify.notify
+      data:
+        title: "🌬️ VELUX öffnet"
+        message: "CO₂ im Schlafzimmer: {{ states('sensor.velux_sensor_carbon_dioxide_sensor') }} ppm — Fenster leicht geöffnet"
+
+# ─────────────────────────────────────────────────────────────
+# 2. VELUX SCHLIESSEN — Bei gutem CO₂ wieder schließen
+# ─────────────────────────────────────────────────────────────
+- id: velux_co2_schliessen
+  alias: "VELUX: Schließen wenn CO₂ wieder ok"
+  description: "Schließt VELUX wenn CO₂ unter 700ppm gesunken ist"
+  mode: single
+  trigger:
+    - platform: numeric_state
+      entity_id: sensor.velux_sensor_carbon_dioxide_sensor
+      below: 700
+      for:
+        minutes: 10
+  condition:
+    - condition: state
+      entity_id: cover.velux_window_roof_window
+      state: "open"
+    # Nicht mitten in der Nacht schließen, wenn jemand bewusst lüftet
+    - condition: time
+      after: "06:00:00"
+      before: "22:00:00"
+  action:
+    - service: cover.close_cover
+      target:
+        entity_id:
+          - cover.velux_window_roof_window
+          - cover.velux_window_roof_window_2
+
+# ─────────────────────────────────────────────────────────────
+# 3. VELUX BEI REGEN SCHLIESSEN
+# ─────────────────────────────────────────────────────────────
+- id: velux_regen_schliessen
+  alias: "VELUX: Sofort schließen bei Regen"
+  description: "Schließt alle VELUX Fenster UND Rollläden bei Regen"
+  mode: single
+  trigger:
+    - platform: state
+      entity_id: weather.forecast_home
+      to:
+        - "rainy"
+        - "pouring"
+        - "lightning-rainy"
+        - "lightning"
+  action:
+    - service: cover.close_cover
+      target:
+        entity_id:
+          - cover.velux_window_roof_window
+          - cover.velux_window_roof_window_2
+          - cover.velux_external_cover_roller_shutter
+          - cover.velux_external_cover_roller_shutter_2
+    - service: notify.notify
+      data:
+        title: "🌧️ Regen — VELUX geschlossen"
+        message: "Alle Dachfenster und Rollläden wurden automatisch geschlossen"
+
+# ─────────────────────────────────────────────────────────────
+# 4. VELUX ABEND — Rollläden bei Sonnenuntergang schließen  
+# ─────────────────────────────────────────────────────────────
+- id: velux_rolllaeden_abend
+  alias: "VELUX: Rollläden bei Sonnenuntergang"
+  description: "Schließt Rollläden automatisch bei Sonnenuntergang"
+  mode: single
+  trigger:
+    - platform: sun
+      event: sunset
+      offset: "+00:30:00"  # 30min nach Sonnenuntergang
+  action:
+    - service: cover.close_cover
+      target:
+        entity_id:
+          - cover.velux_external_cover_roller_shutter
+          - cover.velux_external_cover_roller_shutter_2
+
+# ─────────────────────────────────────────────────────────────
+# 5. VELUX MORGEN — Rollläden bei Sonnenaufgang öffnen
+# ─────────────────────────────────────────────────────────────
+- id: velux_rolllaeden_morgen
+  alias: "VELUX: Rollläden bei Sonnenaufgang"
+  description: "Öffnet Schlafzimmer-Rollläden langsam am Morgen"
+  mode: single
+  trigger:
+    - platform: sun
+      event: sunrise
+      offset: "+00:20:00"
+  condition:
+    - condition: time
+      weekday:
+        - mon
+        - tue
+        - wed
+        - thu
+        - fri
+  action:
+    - service: cover.set_cover_position
+      target:
+        entity_id:
+          - cover.velux_external_cover_roller_shutter
+          - cover.velux_external_cover_roller_shutter_2
+      data:
+        position: 50  # Erstmal nur halb öffnen
+    - delay:
+        minutes: 15
+    - service: cover.open_cover
+      target:
+        entity_id:
+          - cover.velux_external_cover_roller_shutter
+          - cover.velux_external_cover_roller_shutter_2
+
+# ─────────────────────────────────────────────────────────────
+# 6. FENSTER AUF — HEIZUNG RUNTER
+# ─────────────────────────────────────────────────────────────
+# HINWEIS: TRVs haben oft eingebaute Fenstererkennung (Window detection).
+# Diese Automation ist für Räume OHNE TRV-Fenstererkennung gedacht.
+# Im Schlafzimmer machen die VELUX Window detection switches das automatisch.
+
+# ─────────────────────────────────────────────────────────────
+# 7. SKRIPT: Schlafzimmer Schlafen-Modus
+# ─────────────────────────────────────────────────────────────
+# Füge dies zu /config/scripts.yaml hinzu:
+#
+# schlafzimmer_schliessen:
+#   alias: "Schlafzimmer: Schlafen-Modus"
+#   sequence:
+#     - service: cover.close_cover
+#       target:
+#         entity_id:
+#           - cover.velux_window_roof_window
+#           - cover.velux_window_roof_window_2
+#           - cover.velux_external_cover_roller_shutter
+#           - cover.velux_external_cover_roller_shutter_2

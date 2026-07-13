@@ -1,0 +1,128 @@
+# ============================================================
+# GARTEN & OUTDOOR AUTOMATIONEN
+# ============================================================
+
+# ─────────────────────────────────────────────────────────────
+# 1. GARTENPUMPE FROST-SCHUTZ
+# ─────────────────────────────────────────────────────────────
+- id: gartenpumpe_frostschutz
+  alias: "🌡️ Gartenpumpe: Frostschutz"
+  description: "Schaltet Gartenpumpe ab wenn Frost droht — verhindert Schäden"
+  mode: single
+  trigger:
+    - platform: numeric_state
+      entity_id: sensor.baiersbronn_mittelta_temperatur
+      below: 3
+  condition:
+    - condition: state
+      entity_id: switch.gartenpumpe
+      state: "on"
+  action:
+    - service: switch.turn_off
+      entity_id: switch.gartenpumpe
+    - service: notify.notify
+      data:
+        title: "❄️ Gartenpumpe ausgeschaltet"
+        message: >
+          Temperatur fällt auf {{ states('sensor.baiersbronn_mittelta_temperatur') }}°C — 
+          Gartenpumpe wurde zum Schutz vor Frost ausgeschaltet!
+
+# ─────────────────────────────────────────────────────────────
+# 2. GARTENPUMPE NACH FROST WIEDER EIN
+# ─────────────────────────────────────────────────────────────
+- id: gartenpumpe_frost_vorbei
+  alias: "🌡️ Gartenpumpe: Frost vorbei — Hinweis"
+  description: "Erinnerung Gartenpumpe wieder einzuschalten wenn Frost vorbei"
+  mode: single
+  trigger:
+    - platform: numeric_state
+      entity_id: sensor.baiersbronn_mittelta_temperatur
+      above: 5
+      for:
+        hours: 6
+  condition:
+    - condition: state
+      entity_id: switch.gartenpumpe
+      state: "off"
+    # Nur wenn es Sommer/Frühling/Herbst ist (Mai-Oktober)
+    - condition: template
+      value_template: "{{ now().month >= 4 and now().month <= 10 }}"
+  action:
+    - service: notify.notify
+      data:
+        title: "🌤️ Gartenpumpe"
+        message: "Frost ist vorbei, Temperatur jetzt {{ states('sensor.baiersbronn_mittelta_temperatur') }}°C — Gartenpumpe wieder einschalten?"
+
+# ─────────────────────────────────────────────────────────────
+# 3. MÄHROBOTER — BEI REGEN STOPPEN
+# ─────────────────────────────────────────────────────────────
+- id: mahroboter_regen_stopp
+  alias: "🤖 Mähroboter: Bei Regen zurück zur Basis"
+  description: "Stoppt Mähroboter bei Regen (verhindert Schäden und Schmutz)"
+  mode: single
+  trigger:
+    - platform: state
+      entity_id: weather.forecast_home
+      to:
+        - "rainy"
+        - "pouring"
+        - "lightning-rainy"
+  condition:
+    - condition: state
+      entity_id: switch.mahroboter
+      state: "on"
+  action:
+    - service: notify.notify
+      data:
+        title: "🌧️ Mähroboter"
+        message: "Es regnet! Bitte Mähroboter manuell zurück zur Basis schicken (App)"
+    # Falls dein Mähroboter eine HA-Integration hat:
+    # - service: lawn_mower.dock
+    #   entity_id: lawn_mower.mahroboter
+
+# ─────────────────────────────────────────────────────────────
+# 4. AUSSENLICHT AUTOMATION — Abends ein, morgens aus
+# ─────────────────────────────────────────────────────────────
+- id: aussenlicht_abends_an
+  alias: "💡 Außenlicht: Bei Dämmerung einschalten"
+  description: "Schaltet Gartenlicht und Straßenlicht bei Sonnenuntergang automatisch ein"
+  mode: single
+  trigger:
+    - platform: sun
+      event: sunset
+      offset: "-00:15:00"  # 15min vor Sonnenuntergang
+  action:
+    - service: switch.turn_on
+      entity_id: switch.dachboden_licht_garten
+    - service: switch.turn_on
+      entity_id: switch.dachboden_licht_strase
+
+- id: aussenlicht_morgens_aus
+  alias: "💡 Außenlicht: Bei Sonnenaufgang ausschalten"
+  description: "Schaltet Außenlicht bei Sonnenaufgang aus"
+  mode: single
+  trigger:
+    - platform: sun
+      event: sunrise
+      offset: "+00:15:00"
+  action:
+    - service: switch.turn_off
+      entity_id: switch.dachboden_licht_garten
+    - service: switch.turn_off
+      entity_id: switch.dachboden_licht_strase
+
+# ─────────────────────────────────────────────────────────────
+# 5. AUSSENLICHT NACHTS AUS (Energie sparen)
+# ─────────────────────────────────────────────────────────────
+- id: aussenlicht_nacht_aus
+  alias: "💡 Außenlicht: Nachts ausschalten (23 Uhr)"
+  description: "Spart Energie — Außenlicht zwischen 23 und Sonnenaufgang aus"
+  mode: single
+  trigger:
+    - platform: time
+      at: "23:00:00"
+  action:
+    - service: switch.turn_off
+      entity_id:
+        - switch.dachboden_licht_garten
+        - switch.dachboden_licht_strase

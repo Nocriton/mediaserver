@@ -1,0 +1,14 @@
+services:
+  mosquitto:
+    image: eclipse-mosquitto:latest
+    container_name: mosquitto
+    restart: unless-stopped
+    ports:
+      - "1883:1883" # Standard MQTT Port
+      - "9001:9001" # MQTT Port über Websockets
+    mem_limit: 128m
+    volumes:
+      - /config/ha/mosquitto/config:/mosquitto/config
+      - /config/ha/mosquitto/data:/mosquitto/data
+      - /config/ha/mosquitto/log:/mosquitto/log
+    user: "1000:1000" # Ersetze mit Ihrer eigenen UID/GID für Dateiberechtigungen

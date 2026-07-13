@@ -1,0 +1,138 @@
+# ============================================================================
+# PLATFORM MANAGEMENT STACK
+# ============================================================================
+
+name: platform-stack
+
+services:
+  # ==========================================================================
+  # DASHBOARDS
+  # ==========================================================================
+  homepage:
+    image: ghcr.io/gethomepage/homepage:latest
+    container_name: homepage
+    restart: unless-stopped
+    ports:
+      - 3000:3000
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+      - HOMEPAGE_ALLOWED_HOSTS=${HOMEPAGE_ALLOWED_HOSTS}
+      - HOMEPAGE_VAR_MEDIASERVER_HOST=${MEDIASERVER_HOST}
+      - HOMEPAGE_VAR_JELLYFIN_PORT=${JELLYFIN_PORT}
+      - HOMEPAGE_VAR_JELLYFIN_API_KEY=${JELLYFIN_API_KEY}
+      - HOMEPAGE_VAR_JELLYSEERR_PORT=${JELLYSEERR_PORT}
+      - HOMEPAGE_VAR_JELLYSEERR_API_KEY=${JELLYSEERR_API_KEY}
+      - HOMEPAGE_VAR_RADARR_PORT=${RADARR_PORT}
+      - HOMEPAGE_VAR_RADARR_API_KEY=${RADARR_API_KEY}
+      - HOMEPAGE_VAR_SONARR_PORT=${SONARR_PORT}
+      - HOMEPAGE_VAR_SONARR_API_KEY=${SONARR_API_KEY}
+      - HOMEPAGE_VAR_PROWLARR_PORT=${PROWLARR_PORT}
+      - HOMEPAGE_VAR_PROWLARR_API_KEY=${PROWLARR_API_KEY}
+      - HOMEPAGE_VAR_SABNZBD_PORT=${SABNZBD_PORT}
+      - HOMEPAGE_VAR_SABNZBD_API_KEY=${SABNZBD_API_KEY}
+      - HOMEPAGE_VAR_IMMICH_PORT=${IMMICH_PORT}
+      - HOMEPAGE_VAR_IMMICH_API_KEY=${IMMICH_API_KEY}
+      - HOMEPAGE_VAR_DOZZLE_PORT=${DOZZLE_PORT}
+      - HOMEPAGE_VAR_PROXMOX_HOST=${PROXMOX_HOST}
+      - HOMEPAGE_VAR_PROXMOX_PORT=${PROXMOX_PORT}
+      - HOMEPAGE_VAR_ADGUARD_HOST=${ADGUARD_HOST}
+      - HOMEPAGE_VAR_ADGUARD_PORT=${ADGUARD_PORT}
+      - HOMEPAGE_VAR_HOMEASSISTANT_HOST=${HOMEASSISTANT_HOST}
+      - HOMEPAGE_VAR_HOMEASSISTANT_PORT=${HOMEASSISTANT_PORT}
+      - HOMEPAGE_VAR_EVCC_HOST=${EVCC_HOST}
+      - HOMEPAGE_VAR_EVCC_PORT=${EVCC_PORT}
+      - HOMEPAGE_VAR_DUPLICATI_PORT=${DUPLICATI_PORT}
+      - HOMEPAGE_VAR_UPDATE_INTERVAL=30000  # Von 15s auf 30s erhöhen
+    mem_limit: 512m
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /config/platform/homepage:/app/config
+      - ./homepage-services.yaml:/app/config/services.yaml:ro
+      - ./homepage-widgets.yaml:/app/config/widgets.yaml:ro
+      - ./homepage-settings.yaml:/app/config/settings.yaml:ro
+      - ./homepage-bookmarks.yaml:/app/config/bookmarks.yaml:ro
+      - ./homepage-docker.yaml:/app/config/docker.yaml:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3000/api/healthcheck"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  # ==========================================================================
+  # MONITORING & AUTO-UPDATE
+  # ==========================================================================
+  watchtower:
+    image: nickfedor/watchtower:latest
+    container_name: watchtower
+    restart: unless-stopped
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+      - WATCHTOWER_SCHEDULE=0 0 2 * * *  # Nur 2 Uhr nachts
+      - WATCHTOWER_CLEANUP=true
+      - WATCHTOWER_INCLUDE_STOPPED=false  # Nur laufende Container
+      - WATCHTOWER_INCLUDE_RESTARTING=${WATCHTOWER_INCLUDE_RESTARTING}
+      - WATCHTOWER_NOTIFICATIONS=${WATCHTOWER_NOTIFICATIONS}
+    mem_limit: 256m
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+    healthcheck:
+      test: ["CMD", "/watchtower", "--health-check"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+
+  dozzle:
+    image: amir20/dozzle:latest
+    container_name: dozzle
+    restart: unless-stopped
+    ports:
+      - 8081:8080
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - DOZZLE_LEVEL=${DOZZLE_LEVEL}
+      - DOZZLE_FILTER=${DOZZLE_FILTER}
+      - TZ=${TZ}
+    mem_limit: 128m
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    healthcheck:
+      test: ["CMD", "/dozzle", "healthcheck"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ==========================================================================
+  # BACKUP
+  # ==========================================================================
+  duplicati:
+    image: lscr.io/linuxserver/duplicati:latest
+    container_name: duplicati
+    restart: unless-stopped
+    ports:
+      - ${DUPLICATI_PORT}:8200
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+      - SETTINGS_ENCRYPTION_KEY=${DUPLICATI_SECRET}
+    mem_limit: 1g  # Backup-Läufe brauchen Headroom
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /config/platform/duplicati:/config
+      - /data:/data:ro
+      - /config:/config-backup:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8200"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s

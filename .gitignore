@@ -1,0 +1,203 @@
+# ============================================================================
+# MediaServer .gitignore
+# ============================================================================
+# This file prevents sensitive data from being committed to version control
+
+# ============================================================================
+# SECRET FILES - NEVER COMMIT THESE
+# ============================================================================
+# Environment files with secrets
+**/.env
+**/.env.local
+**/secrets.env
+**/*secrets*.env
+**/credentials.yaml
+**/*credentials*.yaml
+
+# Specific secret files (explicit listing)
+immich/.env
+immich/secrets.env
+mediaserver/.env
+mediaserver/secrets.env
+mediaserver/configarr-secrets.yaml
+# evcc.yaml enthält Sponsor-Token + Geräte-Zugangsdaten
+energy/evcc/
+
+# SSL certificates and keys
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+cert/
+/cert/
+**/cert/
+
+# SSH keys
+id_rsa
+id_rsa.pub
+*.ppk
+
+# ============================================================================
+# DATA DIRECTORIES - DO NOT COMMIT LARGE FILES
+# ============================================================================
+# Immich data
+immich/library/
+immich/postgres/
+
+# MediaServer data
+mediaserver/config/
+**/data/
+**/media/
+**/usenet/
+**/torrents/
+
+# Application config directories (contain databases and cache)
+**/radarr-config/
+**/sonarr-config/
+**/prowlarr-config/
+**/jellyfin-config/
+**/sabnzbd-config/
+**/jellyseerr-config/
+**/profilarr-config/
+**/vscode-config/
+**/dispatcharr-config/
+**/gluetun-config/
+
+# ============================================================================
+# BACKUP FILES
+# ============================================================================
+*.backup
+*.bak
+*.old
+*~
+*.swp
+*.swo
+**/backup/
+
+# Backup directories
+backups/
+backup/
+*.tar.gz
+*.zip
+*.sql
+*.dump
+
+# ============================================================================
+# LOG FILES
+# ============================================================================
+*.log
+logs/
+**/*.log
+
+# ============================================================================
+# OS SPECIFIC FILES
+# ============================================================================
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Linux
+*~
+.directory
+.Trash-*
+
+# ============================================================================
+# EDITOR AND IDE FILES
+# ============================================================================
+# Visual Studio Code
+.vscode/
+*.code-workspace
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# Vim
+*.swp
+*.swo
+*~
+.netrwhist
+
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+
+# Emacs
+*~
+\#*\#
+.\#*
+.projectile
+
+# ============================================================================
+# DOCKER SPECIFIC
+# ============================================================================
+# Docker override files (for local development)
+docker-compose.override.yml
+docker-compose.local.yml
+
+# ============================================================================
+# TEMPORARY FILES
+# ============================================================================
+tmp/
+temp/
+*.tmp
+*.temp
+.cache/
+cache/
+
+# ============================================================================
+# NODE MODULES (if using any Node.js tools)
+# ============================================================================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ============================================================================
+# PYTHON (if using any Python tools)
+# ============================================================================
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+venv/
+.venv/
+ENV/
+
+# ============================================================================
+# KEEP THESE FILES IN VERSION CONTROL
+# ============================================================================
+# Template and example files (these SHOULD be committed)
+!*.example
+!.env.example
+!secrets.env.example
+!*.yaml.example
+
+# Documentation
+!README.md
+!docs/**/*.md
+!docs/**/*.png
+!docs/**/*.jpg
+
+# Configuration templates
+!docker-compose.yml
+!docker-compose.yaml
+!*.yaml
+!*.yml
+
+# But exclude actual secrets
+*-secrets.yaml
+!*-secrets.yaml.example

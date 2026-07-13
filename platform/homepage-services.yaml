@@ -1,0 +1,103 @@
+---
+# Homepage Dashboard Configuration - Services
+# For more options visit https://gethomepage.dev/latest/configs/services
+
+- Media Management:
+    - Jellyfin:
+        icon: jellyfin.png
+        href: http://{{HOMEPAGE_VAR_MEDIASERVER_HOST}}:{{HOMEPAGE_VAR_JELLYFIN_PORT}}
+        description: Media Server
+        widget:
+          type: jellyfin
+          url: http://{{HOMEPAGE_VAR_MEDIASERVER_HOST}}:{{HOMEPAGE_VAR_JELLYFIN_PORT}}
+          key: {{HOMEPAGE_VAR_JELLYFIN_API_KEY}}
+
+    - Seerr:
+        icon: jellyseerr.png
+        href: http://{{HOMEPAGE_VAR_MEDIASERVER_HOST}}:{{HOMEPAGE_VAR_JELLYSEERR_PORT}}
+        description: Request Movies & TV Shows
+        widget:
+          type: jellyseerr
+          url: http://{{HOMEPAGE_VAR_MEDIASERVER_HOST}}:{{HOMEPAGE_VAR_JELLYSEERR_PORT}}
+          key: {{HOMEPAGE_VAR_JELLYSEERR_API_KEY}}
+
+    - Radarr:
+        icon: radarr.png
+        href: http://{{HOMEPAGE_VAR_MEDIASERVER_HOST}}:{{HOMEPAGE_VAR_RADARR_PORT}}
+        description: Movie Management
+        widget:
+          type: radarr
+          url: http://{{HOMEPAGE_VAR_MEDIASERVER_HOST}}:{{HOMEPAGE_VAR_RADARR_PORT}}
+          key: {{HOMEPAGE_VAR_RADARR_API_KEY}}
+
+    - Sonarr:
+        icon: sonarr.png
+        href: http://{{HOMEPAGE_VAR_MEDIASERVER_HOST}}:{{HOMEPAGE_VAR_SONARR_PORT}}
+        description: TV Show Management
+        widget:
+          type: sonarr
+          url: http://{{HOMEPAGE_VAR_MEDIASERVER_HOST}}:{{HOMEPAGE_VAR_SONARR_PORT}}
+          key: {{HOMEPAGE_VAR_SONARR_API_KEY}}
+
+- Downloads:
+    - Prowlarr:
+        icon: prowlarr.png
+        href: http://{{HOMEPAGE_VAR_MEDIASERVER_HOST}}:{{HOMEPAGE_VAR_PROWLARR_PORT}}
+        description: Indexer Manager
+        widget:
+          type: prowlarr
+          url: http://{{HOMEPAGE_VAR_MEDIASERVER_HOST}}:{{HOMEPAGE_VAR_PROWLARR_PORT}}
+          key: {{HOMEPAGE_VAR_PROWLARR_API_KEY}}
+
+    - SABnzbd:
+        icon: sabnzbd.png
+        href: http://{{HOMEPAGE_VAR_MEDIASERVER_HOST}}:{{HOMEPAGE_VAR_SABNZBD_PORT}}
+        description: Usenet Downloader
+        widget:
+          type: sabnzbd
+          url: http://{{HOMEPAGE_VAR_MEDIASERVER_HOST}}:{{HOMEPAGE_VAR_SABNZBD_PORT}}
+          key: {{HOMEPAGE_VAR_SABNZBD_API_KEY}}
+
+- Photos:
+    - Immich:
+        icon: immich.png
+        href: http://{{HOMEPAGE_VAR_MEDIASERVER_HOST}}:{{HOMEPAGE_VAR_IMMICH_PORT}}
+        description: Photo Management
+        widget:
+          type: immich
+          url: http://{{HOMEPAGE_VAR_MEDIASERVER_HOST}}:{{HOMEPAGE_VAR_IMMICH_PORT}}
+          key: {{HOMEPAGE_VAR_IMMICH_API_KEY}}
+          version: 3 # optional, default is 1
+
+- Management:
+    - Dozzle:
+        icon: dozzle.png
+        href: http://{{HOMEPAGE_VAR_MEDIASERVER_HOST}}:{{HOMEPAGE_VAR_DOZZLE_PORT}}
+        description: Log Viewer
+
+- Utilities:
+    - Duplicati:
+        icon: duplicati.png
+        href: http://{{HOMEPAGE_VAR_MEDIASERVER_HOST}}:{{HOMEPAGE_VAR_DUPLICATI_PORT}}
+        description: Backup Solution
+
+- Infrastructure:
+    - Proxmox:
+        icon: proxmox.png
+        href: https://{{HOMEPAGE_VAR_PROXMOX_HOST}}:{{HOMEPAGE_VAR_PROXMOX_PORT}}
+        description: Virtualization Platform
+
+    - AdGuard:
+        icon: adguard-home.png
+        href: http://{{HOMEPAGE_VAR_ADGUARD_HOST}}:{{HOMEPAGE_VAR_ADGUARD_PORT}}
+        description: DNS & Ad Blocking
+
+    - Home Assistant:
+        icon: home-assistant.png
+        href: http://{{HOMEPAGE_VAR_HOMEASSISTANT_HOST}}:{{HOMEPAGE_VAR_HOMEASSISTANT_PORT}}
+        description: Smart Home Control
+
+    - EVCC:
+        icon: mdi-ev-station
+        href: http://{{HOMEPAGE_VAR_EVCC_HOST}}:{{HOMEPAGE_VAR_EVCC_PORT}}
+        description: EV Charge Controller

@@ -1,0 +1,356 @@
+# ============================================================
+# FAMILIE DASHBOARD — Wife-friendly Hauptansicht
+# ============================================================
+# HOW TO ADD:
+# 1. HA → Settings → Dashboards → Add Dashboard
+# 2. Name: "Familie", Icon: mdi:home-heart
+# 3. Enable "Show in sidebar"
+# 4. Click "OPEN" → 3-dot menu → "Edit Dashboard"
+# 5. 3-dot menu → "Raw configuration editor"
+# 6. Paste this entire file
+# ============================================================
+
+title: Familie
+views:
+  # ─────────────────────────────────────────────
+  # VIEW 1: HAUS ÜBERBLICK
+  # ─────────────────────────────────────────────
+  - title: 🏠 Zuhause
+    path: zuhause
+    icon: mdi:home-heart
+    badges: []
+    cards:
+      # ── WETTER & AUSSENTEMPERATUR ──────────────────────────
+      - type: weather-forecast
+        entity: weather.forecast_home
+        name: Wetter
+        show_forecast: true
+        forecast_type: daily
+
+      # ── SCHNELLZUGRIFF (Große Kacheln für Kerstin) ─────────
+      - type: heading
+        heading: Schnellzugriff
+        heading_level: 2
+
+      - type: grid
+        columns: 2
+        square: true
+        cards:
+          - type: tile
+            entity: switch.waschmaschine
+            name: Waschmaschine
+            icon: mdi:washing-machine
+            color: blue
+          - type: tile
+            entity: switch.trockner
+            name: Trockner
+            icon: mdi:tumble-dryer
+            color: teal
+          - type: tile
+            entity: switch.spulmaschine
+            name: Spülmaschine
+            icon: mdi:dishwasher
+            color: cyan
+          - type: tile
+            entity: switch.gefrierschrank
+            name: Gefrierschrank
+            icon: mdi:fridge
+            color: light-blue
+
+      # ── TEMPERATUREN ──────────────────────────────────────
+      - type: heading
+        heading: 🌡️ Temperaturen
+        heading_level: 2
+
+      - type: grid
+        columns: 2
+        square: false
+        cards:
+          - type: tile
+            entity: sensor.heizung_wohnzimmer_temperatur
+            name: Wohnzimmer
+            icon: mdi:sofa
+          - type: tile
+            entity: sensor.heizung_schlafzimmer_temperatur
+            name: Schlafzimmer
+            icon: mdi:bed
+          - type: tile
+            entity: sensor.heizung_esszimmer_temperatur
+            name: Esszimmer
+            icon: mdi:table-chair
+          - type: tile
+            entity: sensor.heizung_buro_temperatur
+            name: Büro
+            icon: mdi:desk
+          - type: tile
+            entity: sensor.heizung_florian_temperatur
+            name: Flori's Zimmer
+            icon: mdi:account-school
+          - type: tile
+            entity: sensor.heizung_manuel_temperatur
+            name: Manuel's Zimmer
+            icon: mdi:music
+          - type: tile
+            entity: sensor.heizung_klo_temperatur
+            name: Bad
+            icon: mdi:shower
+          - type: tile
+            entity: sensor.baiersbronn_mittelta_temperatur
+            name: Draußen
+            icon: mdi:thermometer
+
+      # ── LICHTER ────────────────────────────────────────────
+      - type: heading
+        heading: 💡 Lichter
+        heading_level: 2
+
+      - type: grid
+        columns: 2
+        square: true
+        cards:
+          - type: tile
+            entity: light.leseecke
+            name: Leseecke
+            icon: mdi:floor-lamp
+          - type: tile
+            entity: light.switch_buro_led
+            name: Büro Licht
+            icon: mdi:desk-lamp
+          - type: tile
+            entity: switch.dachboden_licht_garten
+            name: Licht Garten
+            icon: mdi:outdoor-lamp
+          - type: tile
+            entity: switch.dachboden_licht_strase
+            name: Licht Straße
+            icon: mdi:street-lamp
+
+      # ── ALLES AUS BUTTON ───────────────────────────────────
+      - type: button
+        name: 🌙 Alles Aus (Lichter)
+        icon: mdi:power-sleep
+        tap_action:
+          action: call-service
+          service: light.turn_off
+          target:
+            entity_id: all
+        hold_action:
+          action: more-info
+        show_state: false
+
+      # ── EINKAUFSLISTE ──────────────────────────────────────
+      - type: heading
+        heading: 🛒 Einkaufsliste
+        heading_level: 2
+
+      - type: todo-list
+        entity: todo.einkaufsliste
+        title: Einkaufen
+
+  # ─────────────────────────────────────────────
+  # VIEW 2: HEIZUNG
+  # ─────────────────────────────────────────────
+  - title: 🌡️ Heizung
+    path: heizung
+    icon: mdi:thermometer
+    cards:
+      - type: heading
+        heading: Heizung pro Zimmer
+        heading_level: 2
+
+      - type: grid
+        columns: 2
+        square: false
+        cards:
+          - type: thermostat
+            entity: climate.heizung_wohnzimmer
+            name: Wohnzimmer
+          - type: thermostat
+            entity: climate.heizung_esszimmer
+            name: Esszimmer
+          - type: thermostat
+            entity: climate.heizung_schlafzimmer
+            name: Schlafzimmer
+          - type: thermostat
+            entity: climate.heizung_florian
+            name: Florian's Zimmer
+          - type: thermostat
+            entity: climate.heizung_manuel
+            name: Manuel's Zimmer
+          - type: thermostat
+            entity: climate.heizung_buro
+            name: Büro
+          - type: thermostat
+            entity: climate.heizung_klo
+            name: Bad / Klo
+          - type: thermostat
+            entity: climate.heizung_eingang
+            name: Eingang
+
+  # ─────────────────────────────────────────────
+  # VIEW 3: VELUX & SCHLAFZIMMER
+  # ─────────────────────────────────────────────
+  - title: 🪟 VELUX
+    path: velux
+    icon: mdi:window-open
+    cards:
+      - type: heading
+        heading: Schlafzimmer — Fenster & Luft
+        heading_level: 2
+
+      - type: entities
+        title: Luftqualität Schlafzimmer
+        entities:
+          - entity: sensor.velux_sensor_carbon_dioxide_sensor
+            name: CO₂
+            icon: mdi:molecule-co2
+          - entity: sensor.velux_sensor_humidity_sensor
+            name: Luftfeuchtigkeit
+            icon: mdi:water-percent
+          - entity: sensor.velux_sensor_temperature_sensor
+            name: Temperatur
+            icon: mdi:thermometer
+
+      - type: gauge
+        entity: sensor.velux_sensor_carbon_dioxide_sensor
+        name: CO₂ Schlafzimmer
+        min: 400
+        max: 2000
+        severity:
+          green: 400
+          yellow: 800
+          red: 1200
+        needle: true
+
+      - type: grid
+        columns: 2
+        square: false
+        cards:
+          - type: cover
+            entity: cover.velux_window_roof_window
+            name: Fenster Links
+          - type: cover
+            entity: cover.velux_window_roof_window_2
+            name: Fenster Rechts
+          - type: cover
+            entity: cover.velux_external_cover_roller_shutter
+            name: Rolladen Links
+          - type: cover
+            entity: cover.velux_external_cover_roller_shutter_2
+            name: Rolladen Rechts
+
+      - type: button
+        name: 🌬️ Lüften — Beide Fenster auf
+        icon: mdi:window-open-variant
+        tap_action:
+          action: call-service
+          service: cover.open_cover
+          target:
+            entity_id:
+              - cover.velux_window_roof_window
+              - cover.velux_window_roof_window_2
+        show_state: false
+
+      - type: button
+        name: 🌙 Schlafen — Alles schließen
+        icon: mdi:weather-night
+        tap_action:
+          action: call-service
+          service: script.schlafzimmer_schliessen
+        show_state: false
+
+  # ─────────────────────────────────────────────
+  # VIEW 4: ENERGIE
+  # ─────────────────────────────────────────────
+  - title: ⚡ Energie
+    path: energie
+    icon: mdi:solar-power
+    cards:
+      - type: heading
+        heading: Solar & Batterie
+        heading_level: 2
+
+      - type: entities
+        title: System Status
+        entities:
+          - entity: sensor.inverter_temperature
+            name: Wechselrichter Temperatur
+            icon: mdi:solar-panel
+          - entity: sensor.battery_temperature
+            name: Batterie Temperatur
+            icon: mdi:battery
+          - entity: switch.schnell_aus_hausbatterie_laden
+            name: Schnell laden (Hausbatterie)
+            icon: mdi:battery-charging-high
+
+      - type: heading
+        heading: Große Verbraucher
+        heading_level: 2
+
+      - type: grid
+        columns: 2
+        square: false
+        cards:
+          - type: tile
+            entity: switch.waschmaschine
+            name: Waschmaschine
+            icon: mdi:washing-machine
+          - type: tile
+            entity: switch.trockner
+            name: Trockner
+            icon: mdi:tumble-dryer
+          - type: tile
+            entity: switch.spulmaschine
+            name: Spülmaschine
+            icon: mdi:dishwasher
+          - type: tile
+            entity: switch.server
+            name: Server
+            icon: mdi:server
+          - type: tile
+            entity: switch.kuhschrank
+            name: Kühlschrank
+            icon: mdi:fridge
+          - type: tile
+            entity: switch.keller_groser_gefrierschrank
+            name: Großer Gefrierschrank
+            icon: mdi:fridge-outline
+
+  # ─────────────────────────────────────────────
+  # VIEW 5: OUTDOOR & GARTEN
+  # ─────────────────────────────────────────────
+  - title: 🌿 Garten
+    path: garten
+    icon: mdi:flower
+    cards:
+      - type: heading
+        heading: Garten & Outdoor
+        heading_level: 2
+
+      - type: entities
+        title: Außenbereich
+        entities:
+          - entity: sensor.baiersbronn_mittelta_temperatur
+            name: Außentemperatur
+            icon: mdi:thermometer
+          - entity: switch.mahroboter
+            name: Mähroboter
+            icon: mdi:robot-mower
+          - entity: switch.gartenpumpe
+            name: Gartenpumpe
+            icon: mdi:pump
+          - entity: switch.outdoor_1
+            name: Outdoor Steckdose
+            icon: mdi:power-socket
+
+      - type: tile
+        entity: switch.mahroboter
+        name: Mähroboter
+        icon: mdi:robot-mower
+        color: green
+
+      - type: tile
+        entity: switch.gartenpumpe
+        name: Gartenpumpe
+        icon: mdi:pump
+        color: blue

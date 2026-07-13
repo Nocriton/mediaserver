@@ -1,0 +1,158 @@
+# ============================================================
+# ENERGIE & SOLAR AUTOMATIONEN
+# ============================================================
+# Nutzt deine Solaranlage + Batterie (EVCC) optimal aus.
+# 
+# VORAUSSETZUNG: EVCC Integration in HA installiert
+# Falls nicht: HACS → Add-on suchen "EVCC" oder über EVCC_API
+# Dein EVCC läuft auf 192.168.20.206:7070
+#
+# Nützliche EVCC Sensoren (prüfe deine genauen Entity-IDs):
+#   sensor.evcc_pv_power          — Solarleistung (Watt)
+#   sensor.evcc_battery_soc       — Batteriestand (%)
+#   sensor.evcc_grid_power        — Netzbezug (+ = Bezug, - = Einspeisung)
+#   sensor.evcc_home_power        — Hausverbrauch
+# ============================================================
+
+# ─────────────────────────────────────────────────────────────
+# 1. SOLAR ÜBERSCHUSS — Waschmaschine starten-Hinweis
+# ─────────────────────────────────────────────────────────────
+- id: solar_ueberschuss_waschmaschine
+  alias: "☀️ Solar-Tipp: Jetzt Wäsche waschen!"
+  description: "Empfiehlt Waschmaschne zu starten wenn Solar-Überschuss vorhanden"
+  mode: single
+  trigger:
+    - platform: numeric_state
+      entity_id: sensor.evcc_pv_power   # ← ANPASSEN zu deiner EVCC Entity
+      above: 1500  # > 1.5 kW Solar-Überschuss
+      for:
+        minutes: 15
+  condition:
+    # Nur zwischen 8 und 17 Uhr
+    - condition: time
+      after: "08:00:00"
+      before: "17:00:00"
+    # Nicht an Wochendenden (dann weiß man das eh)
+    # - condition: time
+    #   weekday: [mon, tue, wed, thu, fri]
+    # Waschmaschine läuft noch nicht
+    - condition: state
+      entity_id: switch.waschmaschine
+      state: "off"
+    # Max 1x pro Tag benachrichtigen
+    - condition: template
+      value_template: >
+        {{ (as_timestamp(now()) - as_timestamp(state_attr('automation.solar_ueberschuss_waschmaschine', 'last_triggered') | default(0))) > 14400 }}
+  action:
+    - service: notify.notify
+      data:
+        title: "☀️ Solar-Tipp"
+        message: >
+          {{ states('sensor.evcc_pv_power') | float(0) | round(0) }}W Solar verfügbar! 
+          Jetzt Waschmaschine oder Trockner einschalten — kostenloser Strom! ⚡
+
+# ─────────────────────────────────────────────────────────────
+# 2. BATTERIE FAST VOLL — Große Verbraucher nutzen
+# ─────────────────────────────────────────────────────────────
+- id: batterie_voll_hinweis
+  alias: "🔋 Batterie fast voll — Strom nutzen"
+  description: "Hinweis wenn Batterie > 90% damit Strom nicht ins Netz gespeist wird"
+  mode: single
+  trigger:
+    - platform: numeric_state
+      entity_id: sensor.evcc_battery_soc   # ← ANPASSEN
+      above: 90
+      for:
+        minutes: 20
+  condition:
+    - condition: time
+      after: "10:00:00"
+      before: "16:00:00"
+    - condition: template
+      value_template: >
+        {{ (as_timestamp(now()) - as_timestamp(state_attr('automation.batterie_voll_hinweis', 'last_triggered') | default(0))) > 21600 }}
+  action:
+    - service: notify.notify
+      data:
+        title: "🔋 Batterie voll!"
+        message: >
+          Batterie bei {{ states('sensor.evcc_battery_soc') }}% — 
+          großen Verbraucher einschalten (Waschmaschine, Trockner, Spülmaschine)!
+
+# ─────────────────────────────────────────────────────────────
+# 3. SCHNELL LADEN SCHALTEN (Batterie bei schlechtem Wetter)
+# ─────────────────────────────────────────────────────────────
+- id: batterie_schnell_laden_schlechtes_wetter
+  alias: "🔋 Batterie: Schnell laden vor schlechtem Wetter"
+  description: "Lädt Batterie schnell wenn morgen wenig Sonne erwartet wird"
+  mode: single
+  trigger:
+    - platform: time
+      at: "22:00:00"
+  condition:
+    # Morgen bewölkt oder regen
+    - condition: state
+      entity_id: weather.forecast_home
+      state:
+        - "cloudy"
+        - "rainy"
+        - "pouring"
+    # Batterie unter 60%  
+    - condition: numeric_state
+      entity_id: sensor.evcc_battery_soc   # ← ANPASSEN
+      below: 60
+  action:
+    - service: switch.turn_on
+      entity_id: switch.evcc_wallbox_battery_boost  # "Schnell aus Hausbatterie laden"
+    - service: notify.notify
+      data:
+        title: "🔋 Schnell-Laden aktiviert"
+        message: "Morgen wenig Sonne erwartet — Batterie wird jetzt schnell geladen"
+    # Morgen früh wieder deaktivieren
+    - delay:
+        hours: 6
+    - service: switch.turn_off
+      entity_id: switch.evcc_wallbox_battery_boost  # "Schnell aus Hausbatterie laden"
+
+# ─────────────────────────────────────────────────────────────
+# 4. SERVER ENERGY SAVING — Nachts runterfahren
+# ─────────────────────────────────────────────────────────────
+# Der Server im Keller verbraucht Strom. Falls er nachts nicht gebraucht
+# wird, könnte man ihn über Wake-on-LAN steuern.
+# ACHTUNG: Nur aktivieren wenn Server-Dienste (Jellyfin, Immich) 
+# nicht nachts gebraucht werden!
+#
+# - id: server_nacht_hinweis
+#   alias: "🖥️ Server läuft noch spät"
+#   trigger:
+#     - platform: time
+#       at: "02:00:00"
+#   condition:
+#     - condition: state
+#       entity_id: switch.server
+#       state: "on"
+#   action:
+#     - service: notify.notify
+#       data:
+#         message: "Server läuft noch um 2 Uhr nachts - ist das gewollt?"
+
+# ─────────────────────────────────────────────────────────────
+# 5. ENERGIE-DASHBOARD SENSOR TEMPLATES
+# ─────────────────────────────────────────────────────────────
+# Diese Templates in /config/template.yaml (oder configuration.yaml → template:) einfügen:
+#
+# template:
+#   - sensor:
+#       - name: "Hausverbrauch Status"
+#         state: >
+#           {% set power = states('sensor.evcc_home_power') | float(0) %}
+#           {% if power < 500 %}Niedrig
+#           {% elif power < 1500 %}Normal  
+#           {% elif power < 3000 %}Hoch
+#           {% else %}Sehr hoch
+#           {% endif %}
+#         icon: >
+#           {% set power = states('sensor.evcc_home_power') | float(0) %}
+#           {% if power < 500 %}mdi:lightning-bolt-outline
+#           {% else %}mdi:lightning-bolt
+#           {% endif %}

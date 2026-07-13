@@ -1,0 +1,227 @@
+# ============================================================================
+# MEDIA SERVICES STACK
+# ============================================================================
+# This compose file contains all media-related services including:
+# - VPN (Gluetun)
+# - Download clients (SABnzbd)
+# - Indexers (Prowlarr)
+# - Media managers (Radarr, Sonarr)
+# - Media servers (Jellyfin)
+# - Request managers (Seerr)
+# - Utilities (UmlautAdaptarr)
+
+name: media-stack
+
+services:
+  # ==========================================================================
+  # VPN & NETWORK
+  # ==========================================================================
+  vpn:
+    container_name: vpn
+    image: qmcgaw/gluetun
+    cap_add:
+      - NET_ADMIN
+    environment:
+      - VPN_SERVICE_PROVIDER=custom
+      - VPN_TYPE=wireguard
+      - WIREGUARD_ENDPOINT_IP=${WIREGUARD_ENDPOINT_IP}
+      - WIREGUARD_ENDPOINT_PORT=${WIREGUARD_ENDPOINT_PORT}
+      - WIREGUARD_PRIVATE_KEY=${WIREGUARD_PRIVATE_KEY}
+      - WIREGUARD_ADDRESSES=${WIREGUARD_ADDRESSES}
+      - WIREGUARD_PUBLIC_KEY=${WIREGUARD_PUBLIC_KEY}
+      - WIREGUARD_ALLOWED_IPS=0.0.0.0/0
+      - WIREGUARD_MTU=1360  # Auto-optimiert durch Gluetun MTU Discovery
+      - FIREWALL_OUTBOUND_SUBNETS=${FIREWALL_OUTBOUND_SUBNETS}
+      - DNS_ADDRESS=${DNS_ADDRESS}
+      - UPDATER_PERIOD=1h
+      - TZ=${TZ}
+      - LOG_LEVEL=debug
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    volumes:
+      - /config/mediaserver/gluetun:/gluetun
+      - /etc/localtime:/etc/localtime:ro
+    ports:
+      - 8888:8888/tcp
+      - 8388:8388/tcp
+      - 8388:8388/udp
+      - 9696:9696
+    mem_limit: 256m
+    restart: unless-stopped
+
+  # ==========================================================================
+  # DOWNLOAD CLIENTS
+  # ==========================================================================
+  sabnzbd:
+    image: lscr.io/linuxserver/sabnzbd:latest
+    container_name: sabnzbd
+    restart: unless-stopped
+    depends_on:
+      vpn:
+        condition: service_started
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+    ports:
+      - 8080:8080
+    mem_limit: 1g  # Entpacken großer Downloads braucht Headroom
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /config/mediaserver/sabnzbd:/config
+      - /data/usenet:/data/usenet:rw
+
+  # ==========================================================================
+  # INDEXERS
+  # ==========================================================================
+  prowlarr:
+    image: lscr.io/linuxserver/prowlarr:latest
+    container_name: prowlarr
+    restart: unless-stopped
+    depends_on:
+      vpn:
+        condition: service_started
+    network_mode: service:vpn
+    mem_limit: 512m
+    labels:
+      - "com.centurylinklabs.watchtower.depends-on=vpn"
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+      - PROWLARR_SERVER_BINDADDRESS=0.0.0.0
+      - PROWLARR_SERVER_PORT=9696
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /config/mediaserver/prowlarr:/config
+
+  # ==========================================================================
+  # MEDIA MANAGEMENT - MOVIES
+  # ==========================================================================
+  radarr:
+    image: lscr.io/linuxserver/radarr:latest
+    container_name: radarr
+    depends_on:
+      - prowlarr
+    restart: unless-stopped
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+    ports:
+      - 7878:7878
+    mem_limit: 512m
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /config/mediaserver/radarr:/config
+      - /data:/data
+
+  # ==========================================================================
+  # MEDIA MANAGEMENT - TV SHOWS
+  # ==========================================================================
+  sonarr:
+    image: lscr.io/linuxserver/sonarr:latest
+    container_name: sonarr
+    depends_on:
+      - prowlarr
+    restart: unless-stopped
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+    ports:
+      - 8989:8989
+    mem_limit: 512m
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /config/mediaserver/sonarr:/config
+      - /data:/data
+
+  # ==========================================================================
+  # REQUEST MANAGEMENT
+  # ==========================================================================
+  seerr:
+    image: ghcr.io/seerr-team/seerr:latest
+    container_name: seerr
+    init: true
+    depends_on:
+      - radarr
+      - sonarr
+      - jellyfin
+    restart: unless-stopped
+    environment:
+      - TZ=${TZ}
+    ports:
+      - 5055:5055
+    mem_limit: 512m
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /config/mediaserver/jellyseerr:/app/config
+    healthcheck:
+      test: wget --no-verbose --tries=1 --spider http://localhost:5055/api/v1/status || exit 1
+      start_period: 20s
+      timeout: 3s
+      interval: 15s
+      retries: 3
+
+  # ==========================================================================
+  # MEDIA SERVER
+  # ==========================================================================
+  jellyfin:
+    image: jellyfin/jellyfin:latest
+    container_name: jellyfin
+    restart: unless-stopped
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+      - JELLYFIN_PublishedServerUrl=http://${MEDIASERVER_HOST}:8096
+    ports:
+      - 8096:8096
+      - 8920:8920
+      - 7359:7359/udp
+      # - 1900:1900/udp  # Disabled: Port conflict with evcc
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /config/mediaserver/jellyfin:/config
+      - /data/cache/jellyfin/cache:/cache
+      - /data/cache/jellyfin/transcodes:/config/transcodes
+      - /data/media:/data
+    deploy:
+      resources:
+        limits:
+          memory: 4g  # 4K-HDR-Transcodes (ffmpeg-Buffer) + Library-Scans; 2g war zu knapp bemessen
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  # ==========================================================================
+  # UMLAUT ADAPTER
+  # ==========================================================================
+  umlautadaptarr:
+    image: pcjones/umlautadaptarr:latest
+    container_name: umlautadaptarr
+    depends_on:
+      - radarr
+      - sonarr
+    restart: unless-stopped
+    mem_limit: 256m
+    ports:
+      - "5005:5005"
+      - "5006:5006"
+    environment:
+      - TZ=${TZ}
+      - SONARR__ENABLED=true
+      - SONARR__HOST=http://${MEDIASERVER_HOST}:8989
+      - SONARR__APIKEY=${SONARR_API_KEY}
+      - RADARR__ENABLED=true
+      - RADARR__HOST=http://${MEDIASERVER_HOST}:7878
+      - RADARR__APIKEY=${RADARR_API_KEY}
+      - READARR__ENABLED=false
+      - READARR__HOST=http://${MEDIASERVER_HOST}:8787
+      - READARR__APIKEY=APIKEY
+      - LIDARR__ENABLED=false
+      - LIDARR__HOST=http://${MEDIASERVER_HOST}:8686
+      - LIDARR__APIKEY=APIKEY

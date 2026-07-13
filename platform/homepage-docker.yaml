@@ -1,0 +1,6 @@
+---
+# Homepage Dashboard Configuration - Docker Integration
+# For more options visit https://gethomepage.dev/latest/configs/docker
+
+# my-docker:
+#   socket: /var/run/docker.sock

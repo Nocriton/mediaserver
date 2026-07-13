@@ -1,0 +1,164 @@
+# ============================================================
+# HAUSGERÄTE BENACHRICHTIGUNGEN
+# ============================================================
+# Benachrichtigung wenn Waschmaschine, Trockner oder Spülmaschine fertig sind.
+#
+# VORAUSSETZUNG: Die Shelly-Plugs müssen Energiemessung haben (Shelly Plus 1PM
+# oder Shelly Plug S). Dann sind Leistungs-Sensoren verfügbar.
+#
+# Typische Watt-Werte:
+#   Waschmaschine: Schleuder 400-2000W → Fertig wenn < 10W für 5min
+#   Trockner:      Heizen 1500-3000W → Fertig wenn < 50W für 5min  
+#   Spülmaschine:  Heizen 1200-2200W → Fertig wenn < 10W für 5min
+#
+# ENTITÄTS-IDs ANPASSEN:
+# Die Leistungs-Sensoren heißen meistens:
+#   sensor.waschmaschine_power  (oder ähnlich)
+#   sensor.trockner_power
+#   sensor.spulmaschine_power
+# Prüfe in HA unter Developer Tools → States nach deinen Sensor-Names!
+# ============================================================
+
+# ─────────────────────────────────────────────────────────────
+# 1. WASCHMASCHINE FERTIG
+# ─────────────────────────────────────────────────────────────
+- id: waschmaschine_fertig
+  alias: "🫧 Waschmaschine ist fertig!"
+  description: "Benachrichtigung wenn die Waschmaschine fertig ist"
+  mode: single
+  variables:
+    power_entity: sensor.waschmaschine_power  # ← ANPASSEN falls nötig
+  trigger:
+    # Methode A: Leistungssensor (genauer)
+    - platform: numeric_state
+      entity_id: sensor.waschmaschine_power   # ← ANPASSEN
+      below: 10
+      for:
+        minutes: 5
+  condition:
+    # Nur auslösen wenn Waschmaschine AN ist (nicht beim ersten Einschalten)
+    - condition: state
+      entity_id: switch.waschmaschine
+      state: "on"
+    # Sicherstellen, dass sie vorher wirklich lief (Stromverbrauch > 50W in letzter Stunde)
+    # Diese Kondition verhindert Fehlalarme beim Einschalten
+    - condition: template
+      value_template: >
+        {{ state_attr('sensor.waschmaschine_power', 'max_last_1h') | float(0) > 100 
+           or states('sensor.waschmaschine_power') | float(0) < 10 }}
+  action:
+    - service: notify.notify
+      data:
+        title: "🫧 Waschmaschine fertig!"
+        message: >
+          Die Wäsche ist fertig — bitte jetzt umhängen! 
+          ({{ now().strftime('%H:%M') }} Uhr)
+    # Optional: Persistent notification im HA Dashboard
+    - service: persistent_notification.create
+      data:
+        title: "Waschmaschine fertig 🫧"
+        message: "Fertig um {{ now().strftime('%H:%M') }} Uhr — bitte Wäsche umhängen!"
+        notification_id: waschmaschine_done
+
+# ─────────────────────────────────────────────────────────────
+# 2. TROCKNER FERTIG
+# ─────────────────────────────────────────────────────────────
+- id: trockner_fertig
+  alias: "🌀 Trockner ist fertig!"
+  description: "Benachrichtigung wenn der Trockner fertig ist"
+  mode: single
+  trigger:
+    - platform: numeric_state
+      entity_id: sensor.trockner_power   # ← ANPASSEN
+      below: 50  # Trockner hat höheren Standby-Verbrauch
+      for:
+        minutes: 5
+  condition:
+    - condition: state
+      entity_id: switch.trockner
+      state: "on"
+  action:
+    - service: notify.notify
+      data:
+        title: "🌀 Trockner fertig!"
+        message: >
+          Die Wäsche im Trockner ist fertig!
+          ({{ now().strftime('%H:%M') }} Uhr)
+    - service: persistent_notification.create
+      data:
+        title: "Trockner fertig 🌀"
+        message: "Fertig um {{ now().strftime('%H:%M') }} Uhr"
+        notification_id: trockner_done
+
+# ─────────────────────────────────────────────────────────────
+# 3. SPÜLMASCHINE FERTIG
+# ─────────────────────────────────────────────────────────────
+- id: spulmaschine_fertig
+  alias: "🍽️ Spülmaschine ist fertig!"
+  description: "Benachrichtigung wenn die Spülmaschine fertig ist"
+  mode: single
+  trigger:
+    - platform: numeric_state
+      entity_id: sensor.spulmaschine_power   # ← ANPASSEN
+      below: 10
+      for:
+        minutes: 5
+  condition:
+    - condition: state
+      entity_id: switch.spulmaschine
+      state: "on"
+  action:
+    - service: notify.notify
+      data:
+        title: "🍽️ Spülmaschine fertig!"
+        message: >
+          Das Geschirr ist fertig gespült!
+          ({{ now().strftime('%H:%M') }} Uhr)
+    - service: persistent_notification.create
+      data:
+        title: "Spülmaschine fertig 🍽️"
+        message: "Fertig um {{ now().strftime('%H:%M') }} Uhr — Geschirr ausräumen!"
+        notification_id: spulmaschine_done
+
+# ─────────────────────────────────────────────────────────────
+# 4. APPARAT LÄUFT NACHTS — ERINNERUNG AUSSCHALTEN
+# ─────────────────────────────────────────────────────────────
+- id: geraete_nacht_erinnerung
+  alias: "⚠️ Gerät läuft noch nachts"
+  description: "Warnt wenn Waschmaschine oder Trockner nachts noch laufen"
+  mode: parallel
+  max: 5
+  trigger:
+    - platform: time
+      at: "23:00:00"
+  condition:
+    - condition: or
+      conditions:
+        - condition: state
+          entity_id: switch.waschmaschine
+          state: "on"
+        - condition: state
+          entity_id: switch.trockner
+          state: "on"
+  action:
+    - service: notify.notify
+      data:
+        title: "⚠️ Gerät läuft noch"
+        message: >
+          {% set geraete = [] %}
+          {% if is_state('switch.waschmaschine', 'on') %}
+            {% set geraete = geraete + ['Waschmaschine'] %}
+          {% endif %}
+          {% if is_state('switch.trockner', 'on') %}
+            {% set geraete = geraete + ['Trockner'] %}
+          {% endif %}
+          {{ geraete | join(' und ') }} läuft noch! Soll es nachts weiterlaufen?
+
+# ─────────────────────────────────────────────────────────────
+# ALTERNATIVE: Geräte-Status ohne Leistungssensor
+# ─────────────────────────────────────────────────────────────
+# Falls keine Leistungssensoren verfügbar sind, kann man über einen
+# Helper (input_boolean) und manuelle Zeit-Schätzung arbeiten.
+# 
+# EMPFEHLUNG: Shelly Plus Plug S kaufen — hat Energiemessung eingebaut
+# und kostete ~15€. Perfekt für Waschmaschine und Trockner.

@@ -1,0 +1,41 @@
+---
+# Homepage Dashboard Configuration - Bookmarks
+# For more options visit https://gethomepage.dev/latest/configs/bookmarks
+
+- Developer:
+    - GitHub:
+        - icon: github.png
+          href: https://github.com
+          description: Code Repository
+    
+    - Docker Hub:
+        - icon: docker.png
+          href: https://hub.docker.com
+          description: Container Registry
+
+- Documentation:
+    - Servarr Wiki:
+        - icon: si-sonarr
+          href: https://wiki.servarr.com
+          description: Servarr Apps Documentation
+    
+    - Jellyfin Docs:
+        - icon: jellyfin.png
+          href: https://jellyfin.org/docs
+          description: Jellyfin Documentation
+    
+    - Immich Docs:
+        - icon: immich.png
+          href: https://immich.app/docs
+          description: Immich Documentation
+
+- Media:
+    - TMDB:
+        - icon: https://www.themoviedb.org/assets/2/favicon-32x32.png
+          href: https://www.themoviedb.org
+          description: The Movie Database
+    
+    - IMDb:
+        - icon: https://www.imdb.com/favicon.ico
+          href: https://www.imdb.com
+          description: Internet Movie Database

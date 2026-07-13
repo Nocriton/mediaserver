@@ -1,0 +1,568 @@
+title: Energie
+views:
+
+  # ============================================================
+  # VIEW 1: Live Übersicht
+  # ============================================================
+  - title: Live
+    path: energie-live
+    icon: mdi:solar-power-variant
+    cards:
+
+      - type: glance
+        title: ⚡ Live-Leistung
+        columns: 4
+        entities:
+          - entity: sensor.total_dc_power
+            name: ☀️ Solar
+            icon: mdi:solar-power
+          - entity: sensor.load_power
+            name: 🏠 Verbrauch
+            icon: mdi:home-lightning-bolt
+          - entity: sensor.signed_battery_power
+            name: 🔋 Batterie
+            icon: mdi:battery-charging
+          - entity: sensor.meter_active_power
+            name: ⚡ Netz
+            icon: mdi:transmission-tower
+
+      - type: horizontal-stack
+        cards:
+          - type: gauge
+            title: Batterie SOC
+            entity: sensor.battery_level
+            min: 0
+            max: 100
+            needle: true
+            severity:
+              green: 40
+              yellow: 20
+              red: 10
+          - type: gauge
+            title: Batterie Gesundheit
+            entity: sensor.battery_state_of_health
+            min: 0
+            max: 100
+            severity:
+              green: 80
+              yellow: 60
+              red: 40
+
+      - type: glance
+        title: 📅 Heute
+        columns: 3
+        entities:
+          - entity: sensor.daily_pv_generation
+            name: ☀️ Erzeugt
+          - entity: sensor.daily_consumed_energy
+            name: 🏠 Verbraucht
+          - entity: sensor.daily_imported_energy
+            name: ⬇️ Bezogen
+          - entity: sensor.daily_exported_energy
+            name: ⬆️ Eingespeist
+          - entity: sensor.daily_battery_charge
+            name: 🔋 Geladen
+          - entity: sensor.daily_battery_discharge
+            name: 🔋 Entladen
+
+      - type: history-graph
+        title: Solar & Verbrauch (6h)
+        hours_to_show: 6
+        entities:
+          - entity: sensor.total_dc_power
+            name: Solar W
+          - entity: sensor.load_power
+            name: Verbrauch W
+          - entity: sensor.signed_battery_power
+            name: Batterie W (+ laden)
+          - entity: sensor.meter_active_power
+            name: Netz W (+ Bezug)
+
+      - type: horizontal-stack
+        cards:
+          - type: glance
+            title: PV Strings
+            columns: 2
+            entities:
+              - entity: sensor.mppt1_power
+                name: MPPT 1
+                icon: mdi:solar-panel
+              - entity: sensor.mppt2_power
+                name: MPPT 2
+                icon: mdi:solar-panel
+          - type: entities
+            title: Wechselrichter
+            entities:
+              - entity: sensor.sungrow_inverter_state
+                name: Status
+                icon: mdi:information
+              - entity: sensor.inverter_temperature
+                name: Temperatur
+                icon: mdi:thermometer
+              - entity: sensor.grid_frequency
+                name: Netzfrequenz
+                icon: mdi:sine-wave
+
+  # ============================================================
+  # VIEW 2: Energie Statistiken
+  # ============================================================
+  - title: Statistiken
+    path: energie-statistik
+    icon: mdi:chart-bar
+    cards:
+
+      - type: statistics-graph
+        title: Monatliche Energiebilanz (kWh)
+        period: month
+        stat_types:
+          - change
+        chart_type: bar
+        entities:
+          - entity: sensor.total_pv_generation
+            name: Erzeugung
+          - entity: sensor.total_imported_energy
+            name: Netzbezug
+          - entity: sensor.total_exported_energy
+            name: Einspeisung
+          - entity: sensor.total_battery_charge
+            name: Batterie geladen
+          - entity: sensor.total_battery_discharge
+            name: Batterie entladen
+
+      - type: horizontal-stack
+        cards:
+          - type: entities
+            title: Jahreserzeugung PV
+            entities:
+              - entity: sensor.yearly_pv_generation_2023
+                name: 2023
+                icon: mdi:solar-power
+              - entity: sensor.yearly_pv_generation_2024
+                name: 2024
+                icon: mdi:solar-power
+              - entity: sensor.yearly_pv_generation_2025
+                name: 2025
+                icon: mdi:solar-power
+              - entity: sensor.yearly_pv_generation_2026
+                name: 2026 (laufend)
+                icon: mdi:solar-power
+              - type: divider
+              - entity: sensor.total_pv_generation
+                name: Gesamt
+                icon: mdi:counter
+
+          - type: entities
+            title: Einspeisung je Jahr
+            entities:
+              - entity: sensor.yearly_export_2023
+                name: 2023
+              - entity: sensor.yearly_export_2024
+                name: 2024
+              - entity: sensor.yearly_export_2025
+                name: 2025
+              - entity: sensor.yearly_export_2026
+                name: 2026 (laufend)
+              - type: divider
+              - entity: sensor.total_exported_energy
+                name: Gesamt
+
+      - type: entities
+        title: Allzeit-Statistiken
+        entities:
+          - entity: sensor.total_pv_generation
+            name: PV Gesamt erzeugt
+            icon: mdi:solar-power
+          - entity: sensor.total_imported_energy
+            name: Netz Bezug Gesamt
+            icon: mdi:transmission-tower-import
+          - entity: sensor.total_exported_energy
+            name: Netz Einspeisung Gesamt
+            icon: mdi:transmission-tower-export
+          - entity: sensor.total_battery_charge
+            name: Batterie geladen Gesamt
+            icon: mdi:battery-plus
+          - entity: sensor.total_battery_discharge
+            name: Batterie entladen Gesamt
+            icon: mdi:battery-minus
+          - entity: sensor.total_direct_energy_consumption
+            name: Direktverbrauch Solar Gesamt
+            icon: mdi:solar-panel-large
+          - entity: sensor.total_consumed_energy_2
+            name: Hausverbrauch Gesamt
+            icon: mdi:home-lightning-bolt
+
+  # ============================================================
+  # VIEW 3: Batterie
+  # ============================================================
+  - title: Batterie
+    path: batterie
+    icon: mdi:battery-high
+    cards:
+
+      - type: horizontal-stack
+        cards:
+          - type: gauge
+            title: Ladezustand
+            entity: sensor.battery_level
+            min: 0
+            max: 100
+            needle: true
+            severity:
+              green: 40
+              yellow: 20
+              red: 10
+          - type: gauge
+            title: Gesundheit
+            entity: sensor.battery_state_of_health
+            min: 0
+            max: 100
+            severity:
+              green: 80
+              yellow: 60
+              red: 40
+
+      - type: glance
+        title: Batterie Details
+        columns: 3
+        entities:
+          - entity: sensor.battery_level
+            name: SOC %
+          - entity: sensor.battery_charge
+            name: Gespeichert kWh
+          - entity: sensor.battery_capacity
+            name: Kapazität kWh
+          - entity: sensor.battery_charging_power
+            name: Ladeleistung W
+          - entity: sensor.battery_discharging_power
+            name: Entladeleistung W
+          - entity: sensor.battery_temperature
+            name: Temperatur °C
+          - entity: sensor.battery_voltage
+            name: Spannung V
+          - entity: sensor.battery_current
+            name: Strom A
+          - entity: sensor.battery_state_of_health
+            name: Gesundheit %
+
+      - type: history-graph
+        title: SOC Verlauf (48h)
+        hours_to_show: 48
+        entities:
+          - entity: sensor.battery_level
+            name: SOC %
+
+      - type: history-graph
+        title: Lade/Entladeleistung (24h)
+        hours_to_show: 24
+        entities:
+          - entity: sensor.battery_charging_power
+            name: Laden W
+          - entity: sensor.battery_discharging_power
+            name: Entladen W
+
+      - type: statistics-graph
+        title: Batterie Zyklen (monatlich)
+        period: month
+        stat_types:
+          - change
+        chart_type: bar
+        entities:
+          - entity: sensor.total_battery_charge
+            name: Geladen
+          - entity: sensor.total_battery_discharge
+            name: Entladen
+
+      - type: entities
+        title: Batterie-Konfiguration
+        entities:
+          - entity: sensor.max_soc
+            name: Max SOC
+            icon: mdi:battery-high
+          - entity: sensor.min_soc
+            name: Min SOC
+            icon: mdi:battery-low
+          - entity: sensor.reserved_soc_for_backup
+            name: Backup-Reserve
+            icon: mdi:battery-lock
+          - entity: sensor.battery_max_charge_power
+            name: Max Ladeleistung
+            icon: mdi:battery-plus
+          - entity: sensor.battery_max_discharge_power
+            name: Max Entladeleistung
+            icon: mdi:battery-minus
+          - entity: sensor.battery_charging_start_power
+            name: Startleistung Laden
+          - entity: sensor.battery_discharging_start_power
+            name: Startleistung Entladen
+
+  # ============================================================
+  # VIEW 4: Geräte
+  # ============================================================
+  - title: Geräte
+    path: geraete
+    icon: mdi:devices
+    cards:
+
+      - type: entities
+        title: Aktueller Verbrauch
+        entities:
+          - entity: sensor.server_power
+            name: Server
+            icon: mdi:server
+          - entity: sensor.shelly_internet_power
+            name: Router/Internet
+            icon: mdi:router-wireless
+          - entity: sensor.spulmaschine_power
+            name: Spülmaschine
+            icon: mdi:dishwasher
+          - entity: sensor.waschmaschine_power
+            name: Waschmaschine
+            icon: mdi:washing-machine
+          - entity: sensor.trockner_power
+            name: Trockner
+            icon: mdi:tumble-dryer
+          - entity: sensor.kuhlschrank_power
+            name: Kühlschrank
+            icon: mdi:fridge
+          - entity: sensor.gefrierschrank_power
+            name: Gefrierschrank (klein)
+            icon: mdi:fridge-bottom
+          - entity: sensor.keller_grosser_gefrierschrank_power
+            name: Gefrierschrank (groß Keller)
+            icon: mdi:fridge-outline
+          - entity: sensor.tv_power
+            name: Fernseher
+            icon: mdi:television
+          - entity: sensor.outdoor_1_power
+            name: Outdoor 1
+            icon: mdi:outdoor-lamp
+          - entity: sensor.mahroboter_power
+            name: Mähroboter
+            icon: mdi:robot-mower
+          - entity: sensor.gartenpumpe_power
+            name: Gartenpumpe
+            icon: mdi:water-pump
+          - entity: sensor.plug_velux_power
+            name: VELUX Plug
+            icon: mdi:power-socket
+          - entity: sensor.plug1_hausgang_power
+            name: Hausgang Plug
+            icon: mdi:power-socket
+
+      - type: statistics-graph
+        title: Geräte Energieverbrauch (monatlich)
+        period: month
+        stat_types:
+          - change
+        chart_type: bar
+        entities:
+          - entity: sensor.spulmaschine_energy
+            name: Spülmaschine
+          - entity: sensor.waschmaschine_energy
+            name: Waschmaschine
+          - entity: sensor.trockner_energy
+            name: Trockner
+          - entity: sensor.kuhlschrank_energy
+            name: Kühlschrank
+          - entity: sensor.gefrierschrank_energy
+            name: Gefrierschrank (klein)
+          - entity: sensor.keller_grosser_gefrierschrank_energy
+            name: Gefrierschrank (groß)
+          - entity: sensor.server_energy
+            name: Server
+          - entity: sensor.tv_energy
+            name: Fernseher
+
+      - type: entities
+        title: Gesamtzähler
+        entities:
+          - entity: sensor.spulmaschine_energy
+            name: Spülmaschine
+            icon: mdi:dishwasher
+          - entity: sensor.waschmaschine_energy
+            name: Waschmaschine
+            icon: mdi:washing-machine
+          - entity: sensor.trockner_energy
+            name: Trockner
+            icon: mdi:tumble-dryer
+          - entity: sensor.outdoor_1_energy
+            name: Outdoor 1
+            icon: mdi:outdoor-lamp
+          - entity: sensor.gefrierschrank_energy
+            name: Gefrierschrank (klein)
+            icon: mdi:fridge-bottom
+          - entity: sensor.keller_grosser_gefrierschrank_energy
+            name: Gefrierschrank (groß Keller)
+            icon: mdi:fridge-outline
+          - entity: sensor.kuhlschrank_energy
+            name: Kühlschrank
+            icon: mdi:fridge
+          - entity: sensor.server_energy
+            name: Server
+            icon: mdi:server
+          - entity: sensor.tv_energy
+            name: Fernseher
+            icon: mdi:television
+          - entity: sensor.shelly_solaranlage_energy
+            name: Solaranlage (Shelly)
+            icon: mdi:solar-power
+          - entity: sensor.plug_velux_energy
+            name: VELUX
+            icon: mdi:power-socket
+          - entity: sensor.plug1_hausgang_energy
+            name: Hausgang
+            icon: mdi:power-socket
+          - entity: sensor.shelly_internet_energy
+            name: Router/Internet
+            icon: mdi:router-wireless
+
+  # ============================================================
+  # VIEW 5: EV Laden
+  # ============================================================
+  - title: EV Laden
+    path: ev-laden
+    icon: mdi:ev-station
+    cards:
+
+      - type: glance
+        title: 🚗 Wallbox Live
+        columns: 3
+        entities:
+          - entity: sensor.evcc_wallbox_charge_power
+            name: Ladeleistung
+            icon: mdi:ev-station
+          - entity: sensor.evcc_wallbox_charge_current
+            name: Strom A
+            icon: mdi:current-ac
+          - entity: sensor.evcc_wallbox_phases_active
+            name: Phasen aktiv
+            icon: mdi:numeric-3-circle
+          - entity: sensor.evcc_wallbox_vehicle_soc
+            name: Fahrzeug SOC
+            icon: mdi:car-electric
+          - entity: sensor.evcc_wallbox_charged_energy
+            name: Session geladen
+            icon: mdi:battery-charging
+          - entity: sensor.evcc_wallbox_session_solar_percentage
+            name: Solar-Anteil %
+            icon: mdi:solar-power
+
+      - type: glance
+        title: Gesamtstatistik
+        columns: 3
+        entities:
+          - entity: sensor.evcc_stat_total_charged_kwh
+            name: Gesamt geladen
+            icon: mdi:counter
+          - entity: sensor.evcc_stat_total_solar_percentage
+            name: Solar-Anteil %
+            icon: mdi:solar-power
+          - entity: sensor.evcc_charging_sessions
+            name: Sessions
+            icon: mdi:format-list-numbered
+          - entity: sensor.evcc_wallbox_charge_total_import
+            name: Wallbox gesamt
+            icon: mdi:transmission-tower
+          - entity: sensor.evcc_battery_soc
+            name: Hausbatterie SOC
+            icon: mdi:battery
+          - entity: sensor.evcc_grid_power
+            name: Netz (EVCC)
+            icon: mdi:transmission-tower
+
+      - type: history-graph
+        title: Wallbox Ladeleistung (7 Tage)
+        hours_to_show: 168
+        entities:
+          - entity: sensor.evcc_wallbox_charge_power
+            name: Ladeleistung kW
+
+      - type: entities
+        title: Leapmotor T03 Details
+        entities:
+          - entity: sensor.evcc_wallbox_vehicle_soc
+            name: Fahrzeug SOC
+            icon: mdi:battery-charging
+          - entity: sensor.evcc_wallbox_vehicle_range
+            name: Reichweite km
+            icon: mdi:map-marker-distance
+          - entity: sensor.evcc_wallbox_vehicle_odometer
+            name: Kilometerstand
+            icon: mdi:counter
+          - entity: sensor.evcc_wallbox_charge_duration
+            name: Ladedauer (Session)
+            icon: mdi:timer
+          - entity: sensor.evcc_wallbox_effective_limit_soc
+            name: Ladelimit SOC
+            icon: mdi:battery-lock
+
+  # ============================================================
+  # VIEW 6: Netz & Phasen
+  # ============================================================
+  - title: Netz
+    path: netz
+    icon: mdi:transmission-tower
+    cards:
+
+      - type: glance
+        title: Phasenspannungen
+        columns: 3
+        entities:
+          - entity: sensor.meter_phase_a_voltage
+            name: L1 Spannung
+            icon: mdi:lightning-bolt
+          - entity: sensor.meter_phase_b_voltage
+            name: L2 Spannung
+            icon: mdi:lightning-bolt
+          - entity: sensor.meter_phase_c_voltage
+            name: L3 Spannung
+            icon: mdi:lightning-bolt
+
+      - type: glance
+        title: Phasenströme & Leistung
+        columns: 3
+        entities:
+          - entity: sensor.meter_phase_a_current
+            name: L1 Strom
+          - entity: sensor.meter_phase_b_current
+            name: L2 Strom
+          - entity: sensor.meter_phase_c_current
+            name: L3 Strom
+          - entity: sensor.meter_phase_a_active_power
+            name: L1 Leistung
+          - entity: sensor.meter_phase_b_active_power
+            name: L2 Leistung
+          - entity: sensor.meter_phase_c_active_power
+            name: L3 Leistung
+
+      - type: history-graph
+        title: Netzleistung nach Phase (6h)
+        hours_to_show: 6
+        entities:
+          - entity: sensor.meter_phase_a_active_power
+            name: L1
+          - entity: sensor.meter_phase_b_active_power
+            name: L2
+          - entity: sensor.meter_phase_c_active_power
+            name: L3
+
+      - type: glance
+        title: Netzbilanz
+        columns: 2
+        entities:
+          - entity: sensor.import_power
+            name: Bezug W
+            icon: mdi:transmission-tower-import
+          - entity: sensor.export_power
+            name: Einspeisung W
+            icon: mdi:transmission-tower-export
+          - entity: sensor.daily_imported_energy
+            name: Heute Bezug
+            icon: mdi:transmission-tower-import
+          - entity: sensor.daily_exported_energy
+            name: Heute Einspeisung
+            icon: mdi:transmission-tower-export
+          - entity: sensor.total_imported_energy
+            name: Gesamt Bezug
+          - entity: sensor.total_exported_energy
+            name: Gesamt Einspeisung

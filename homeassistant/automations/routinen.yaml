@@ -1,0 +1,256 @@
+# ============================================================
+# MORGEN & ABEND ROUTINEN
+# ============================================================
+# Diese Automationen machen deinen Tag angenehmer und entlasten
+# sowohl dich als auch Kerstin von wiederkehrenden Aufgaben.
+#
+# ZEITEN ANPASSEN: Alle Zeiten sind Vorschläge — passe sie an
+# euren Alltag an!
+# ============================================================
+
+# ─────────────────────────────────────────────────────────────
+# 1. GUTE NACHT ROUTINE
+# ─────────────────────────────────────────────────────────────
+- id: gute_nacht_routine
+  alias: "🌙 Gute Nacht Routine"
+  description: "Alles für die Nacht vorbereiten: Lichter aus, Rollläden runter, Heizung eco"
+  mode: single
+  trigger:
+    - platform: time
+      at: "22:30:00"
+  action:
+    # Alle Lichter aus
+    - service: light.turn_off
+      target:
+        entity_id: all
+    # Außen-Schalter Lichter aus
+    - service: switch.turn_off
+      entity_id:
+        - switch.dachboden_licht_garten
+        - switch.dachboden_licht_strasse
+        - switch.keller_treppe_licht
+    # VELUX Rollläden schließen
+    - service: cover.close_cover
+      target:
+        entity_id:
+          - cover.velux_external_cover_roller_shutter
+          - cover.velux_external_cover_roller_shutter_2
+    # VELUX Fenster schließen (für die Nacht)
+    - service: cover.close_cover
+      target:
+        entity_id:
+          - cover.velux_window_roof_window
+          - cover.velux_window_roof_window_2
+    # Heizung Wohnzimmer auf Nacht-Temperatur
+    - service: climate.set_temperature
+      target:
+        entity_id: climate.heizung_wohnzimmer
+      data:
+        temperature: 18.0
+    # Heizung Schlafzimmer leicht kühler für besseren Schlaf
+    - service: climate.set_temperature
+      target:
+        entity_id: climate.heizung_schlafzimmer
+      data:
+        temperature: 18.5
+    # Bestätigung
+    - service: notify.notify
+      data:
+        title: "🌙 Gute Nacht!"
+        message: "Lichter aus, Rollläden zu, Heizung auf Nacht-Modus — schlaft gut! 🛏️"
+
+# ─────────────────────────────────────────────────────────────
+# 2. GUTEN MORGEN ROUTINE (Wochentags)
+# ─────────────────────────────────────────────────────────────
+- id: guten_morgen_wochentags
+  alias: "☀️ Guten Morgen (Wochentags)"
+  description: "Sanftes Aufwachen: Rollläden hoch, Heizung hoch, Kaffee-Erinnerung"
+  mode: single
+  trigger:
+    - platform: time
+      at: "06:45:00"  # ← ANPASSEN
+  condition:
+    - condition: time
+      weekday:
+        - mon
+        - tue
+        - wed
+        - thu
+        - fri
+  action:
+    # Schlafzimmer Rollladen langsam hochfahren (erst zur Hälfte)
+    - service: cover.set_cover_position
+      target:
+        entity_id:
+          - cover.velux_external_cover_roller_shutter
+          - cover.velux_external_cover_roller_shutter_2
+      data:
+        position: 40
+    # Heizung Schlafzimmer hochdrehen - Zimmer vorwärmen
+    - service: climate.set_temperature
+      target:
+        entity_id: climate.heizung_schlafzimmer
+      data:
+        temperature: 21.0
+    # Heizung Wohnzimmer auf Tages-Temperatur
+    - service: climate.set_temperature
+      target:
+        entity_id: climate.heizung_wohnzimmer
+      data:
+        temperature: 21.0
+    # 15 Minuten warten, dann vollständig öffnen
+    - delay:
+        minutes: 20
+    - service: cover.open_cover
+      target:
+        entity_id:
+          - cover.velux_external_cover_roller_shutter
+          - cover.velux_external_cover_roller_shutter_2
+    - service: notify.notify
+      data:
+        title: "☀️ Guten Morgen!"
+        message: >
+          {{ now().strftime('%A') }}, {{ now().strftime('%d.%m.%Y') }} — 
+          Heizung läuft, Rollläden offen! 
+          Außen: {{ states('sensor.baiersbronn_mittelta_temperatur') }}°C
+
+# ─────────────────────────────────────────────────────────────
+# 3. WOCHENENDE MORGENROUTINE (etwas später)
+# ─────────────────────────────────────────────────────────────
+- id: guten_morgen_wochenende
+  alias: "☀️ Guten Morgen (Wochenende)"
+  description: "Sanfteres Aufwachen am Wochenende — 1 Stunde später"
+  mode: single
+  trigger:
+    - platform: time
+      at: "08:00:00"  # ← ANPASSEN
+  condition:
+    - condition: time
+      weekday:
+        - sat
+        - sun
+  action:
+    - service: cover.set_cover_position
+      target:
+        entity_id:
+          - cover.velux_external_cover_roller_shutter
+          - cover.velux_external_cover_roller_shutter_2
+      data:
+        position: 30  # Noch sanfter am Wochenende
+    - service: climate.set_temperature
+      target:
+        entity_id: climate.heizung_wohnzimmer
+      data:
+        temperature: 21.5  # Etwas wärmer am Wochenende
+    - delay:
+        minutes: 30
+    - service: cover.open_cover
+      target:
+        entity_id:
+          - cover.velux_external_cover_roller_shutter
+          - cover.velux_external_cover_roller_shutter_2
+
+# ─────────────────────────────────────────────────────────────
+# 4. ABEND ROUTINE (Couch-Zeit)
+# ─────────────────────────────────────────────────────────────
+- id: abend_routine
+  alias: "🛋️ Abend Routine"
+  description: "Gemütliches Abendlicht wenn TV eingeschaltet wird"
+  mode: single
+  trigger:
+    - platform: state
+      entity_id: media_player.lg_webos_tv_d140
+      to: "on"
+    # ODER zu einer festen Zeit
+    - platform: time
+      at: "19:30:00"
+  condition:
+    - condition: sun
+      after: sunset
+      after_offset: "-01:00:00"
+  action:
+    # Leseecke gedimmt für Abendstimmung
+    - service: light.turn_on
+      target:
+        entity_id: light.leseecke
+      data:
+        brightness_pct: 40
+        color_temp_kelvin: 2700  # Warm-weiß
+    # Rollläden schließen wenn noch offen
+    - service: cover.close_cover
+      target:
+        entity_id:
+          - cover.velux_external_cover_roller_shutter
+          - cover.velux_external_cover_roller_shutter_2
+
+# ─────────────────────────────────────────────────────────────
+# 5. KINDER SCHLAFENSZEIT — Heizung runter
+# ─────────────────────────────────────────────────────────────
+- id: kinder_schlafenszeit  
+  alias: "👶 Kinder Schlafenszeit — Heizung"
+  description: "Kinderzimmer Heizung für die Nacht einstellen"
+  mode: single
+  trigger:
+    - platform: time
+      at: "21:00:00"  # ← ANPASSEN an Schlafenszeiten
+  action:
+    - service: climate.set_temperature
+      target:
+        entity_id: climate.heizung_florian
+      data:
+        temperature: 18.0
+    - service: climate.set_temperature
+      target:
+        entity_id: climate.heizung_manuel
+      data:
+        temperature: 18.0
+
+# ─────────────────────────────────────────────────────────────
+# 6. HEIZUNG ABWESENHEIT — Eco-Modus wenn alle weg
+# ─────────────────────────────────────────────────────────────
+# HINWEIS: Benötigt Personen-Tracking (z.B. via HA Companion App auf Handys)
+# Nach dem Einrichten die Entity-IDs anpassen:
+#
+# - id: heizung_alle_weg
+#   alias: "🏃 Alle weg — Heizung Eco"
+#   trigger:
+#     - platform: state
+#       entity_id: 
+#         - person.andy      # ← Dein Person-Entity
+#         - person.kerstin   # ← Kerstin's Person-Entity
+#       to: "not_home"
+#       for:
+#         minutes: 15
+#   condition:
+#     - condition: state
+#       entity_id: person.andy
+#       state: "not_home"
+#     - condition: state
+#       entity_id: person.kerstin  
+#       state: "not_home"
+#   action:
+#     - service: climate.set_temperature
+#       target:
+#         entity_id:
+#           - climate.heizung_wohnzimmer
+#           - climate.heizung_esszimmer
+#           - climate.heizung_buro
+#       data:
+#         temperature: 16.0
+#
+# - id: heizung_jemand_kommt
+#   alias: "🏠 Jemand kommt heim — Heizung hoch"
+#   trigger:
+#     - platform: state
+#       entity_id:
+#         - person.andy
+#         - person.kerstin
+#       to: "home"
+#   action:
+#     - service: climate.set_hvac_mode
+#       target:
+#         entity_id:
+#           - climate.heizung_wohnzimmer
+#           - climate.heizung_esszimmer
+#       data:
+#         hvac_mode: "auto"
