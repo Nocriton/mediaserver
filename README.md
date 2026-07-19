@@ -18,7 +18,7 @@ This infrastructure provides a self-hosted media automation and management platf
 ## 🏗️ Architecture
 
 ```
-Proxmox VE 9.1.2 (Host: 192.168.30.2, 15GB RAM)
+Proxmox VE 9.2.3 (Host: 192.168.30.2, 15GB RAM)
 ├── VM 100: haos11.3 (Home Assistant OS, 192.168.20.2)
 ├── LXC 103: adguard (DNS/Ad-Blocking, 192.168.30.3)
 └── LXC 102: docker (mediaserver.girrbach: 192.168.30.32)
@@ -61,6 +61,92 @@ Proxmox VE 9.1.2 (Host: 192.168.30.2, 15GB RAM)
 2. **LXC Container**: Unprivileged container for efficient Docker hosting
 3. **Docker Compose**: Service orchestration in isolated stacks
 4. **ZFS + XFS**: Optimized storage with redundancy and performance
+
+## ✅ Proxmox-/NVIDIA-Kernel-7-Fix (19. Juli 2026)
+
+Nach dem Update auf PVE 9.2.3 fehlte unter Kernel `7.0.6-2-pve` das NVIDIA-Modul.
+Der Host wurde zunächst mit `6.17.13-13-pve` wiederhergestellt. Die Ursache ist
+behoben; der Host läuft und bootet jetzt regulär mit `7.0.14-5-pve`.
+
+### Ausgelesener Ist-Zustand
+
+| Bereich | Ist-Zustand |
+|---|---|
+| PVE | `pve-manager 9.2.3`, `proxmox-ve 9.2.0` |
+| Aktiver Kernel | `7.0.14-5-pve` (erfolgreich getestet) |
+| Boot-Auswahl | `GRUB_DEFAULT=0`, kein Saved Entry, kein Kernel-Pin/Hold |
+| Fallback | `6.17.13-13-pve` bleibt installiert und im erweiterten GRUB-Menü auswählbar |
+| GPU | GTX 1660 SUPER (Turing, `10de:21c4`), am Host vom `nvidia`-Treiber gebunden |
+| NVIDIA-Treiber Host | Offizielles NVIDIA-Debian-13-Repo, Branch-Pin 610, Open DKMS `610.43.02` |
+| NVIDIA Userspace LXC 102 | Passendes `610.43.02`-Userspace-Runfile mit `--no-kernel-modules` (LXC hat keinen eigenen Kernel) |
+| DKMS | `610.43.02` installiert für 6.17.13-13, 7.0.6-2 und 7.0.14-5 |
+| NovaCore | `nova`/`nova_core` blacklisted; `nova_core` ist in Kernel 7.0.14-5 nicht mehr enthalten |
+| Nouveau | Blacklisted (doppelte Einträge in zwei Dateien) |
+| GPU im LXC 102 | Host, LXC, Jellyfin und Immich sehen Treiber 610 / CUDA 13.3 |
+| Systemd | Keine fehlgeschlagenen Units |
+| RAM nach Reboot | 10/15 GiB belegt, Swap praktisch leer; LXC 102 weiterhin 12 GiB, HA-VM 6 GiB |
+| ZFS ARC | Limit korrekt bei 1 GiB |
+| GPU-Powerlimit | 100 W, persistent via `nvidia-power-limit.service` |
+
+### Diagnose
+
+Der Blackwell/VFIO-Passthrough-Hardlock aus dem ersten Forum-Thread ist **nicht
+derselbe Aufbau**: Diese GPU wird am Host für CUDA/NVENC in einem LXC verwendet
+und nicht exklusiv per VFIO an eine VM durchgereicht. Der funktionierende
+6.17-Kernel passt trotzdem zu den Berichten.
+
+Für diesen Host waren zwei Kernel-7-Probleme konkret nachgewiesen:
+
+1. `580.105.08` wurde nicht für `7.0.6-2-pve` gebaut. `dkms status` nennt nur
+   6.17 und `modinfo -k 7.0.6-2-pve nvidia` meldet, dass das Modul fehlt. Die
+   580.105-Serie ist laut den verlinkten Berichten zudem inkompatibel mit den
+   VMA-API-Änderungen in Kernel 7.
+2. Kernel 7.0.6 brachte `nova_core` mit und dessen PCI-Aliase umfassten ausdrücklich
+   die GTX 1660 SUPER. Ohne Blacklist kann NovaCore die GPU vor dem proprietären
+   NVIDIA-Treiber belegen. Dies war ein zusätzliches Risiko, aber nicht die
+   Erklärung für das bereits fehlende NVIDIA-Kernelmodul. Kernel 7.0.14-5 enthält
+   auf diesem Host kein `nova_core`-Modul mehr; die Blacklist bleibt defensiv aktiv.
+
+Vor dem Fix traten auf Kernel 6.17 mit Treiber 580 außerdem fast täglich
+`NVRM: ... Out of memory [NV_ERR_NO_MEMORY]`-Meldungen auf. Seit dem Reboot mit
+Kernel 7.0.14 / Treiber 610 gibt es noch keine NVRM-/Xid-Fehler und der Swap ist
+leer. Das muss über mindestens eine Woche beobachtet werden, bevor die geplanten
+RAM-Änderungen neu bewertet werden.
+
+### Umgesetzte Reparatur
+
+1. 6.17 als Rollback gepinnt und den vorherigen `.run`-Installerstand gesichert.
+2. Offiziellen, signierten NVIDIA-Keyring und Debian-13-Paketquelle auf dem Host
+   eingerichtet; Treiber-Branch 610 paketverwaltet installiert.
+3. Im Debian-12-LXC dieselbe Treiberversion nur als Userspace installiert. Die
+   NVIDIA-Metapakete werden dort bewusst nicht verwendet, weil sie unnötig ein
+   Kernel-DKMS-Paket in den LXC ziehen würden.
+4. `/etc/modprobe.d/blacklist-nova.conf` angelegt und Initramfs aktualisiert.
+5. Lokale DKMS-Sonderregel `autoinstall_all_kernels="yes"` deaktiviert. Neue
+   Treiber bauen damit nur für den aktiven und neuesten Kernel statt für alle
+   historischen Header-Versionen.
+6. NVIDIA 610 für 6.17, 7.0.6 und 7.0.14 vorab gebaut und mit `modinfo` geprüft.
+7. Einmalig per Next-Boot-Pin in Kernel 7.0.14 gestartet. Host, LXC, Jellyfin und
+   Immich erfolgreich verifiziert; Jellyfin-NVENC und Immich CUDA/TensorRT aktiv
+   getestet. Danach Kernel-Pin und APT-Holds entfernt.
+8. Alten sticky GRUB-Saved-Entry auf 6.17 beseitigt und `GRUB_DEFAULT=0` gesetzt.
+9. GPU-Powerlimit mit `nvidia-power-limit.service` persistent auf 100 W gesetzt.
+
+### Verifizierter Zustand nach Testboot
+
+- `uname -r`: `7.0.14-5-pve`
+- `nvidia-smi`: Kernel-/Userspace-Treiber `610.43.02`, CUDA 13.3
+- `lspci`: GTX 1660 SUPER verwendet `Kernel driver in use: nvidia`
+- Keine geladenen `nova`, `nova_core`- oder `nouveau`-Module
+- Jellyfin: echter 3-Sekunden-Encode mit `h264_nvenc` erfolgreich
+- Immich ML: `TensorrtExecutionProvider` und `CUDAExecutionProvider` verfügbar
+- Alle Docker-Container healthy, keine fehlgeschlagenen systemd-Units
+- Keine NVRM-/Xid-Fehler im Kernel-7-Bootlog
+
+Quellen/Abgleich:
+[Kernel-7.0.6 Blackwell/VFIO-Regression](https://forum.proxmox.com/threads/gpu-passthrough-hang-lockup-after-kernel-update-%E2%80%94-rtx-5070-ti-gb203-blackwell-%E2%80%94-7-0-6-2-pve-regression.184197/) ·
+[NovaCore-Konflikt](https://forum.proxmox.com/threads/fix-nvidia-drivers-failing-after-upgrade-to-proxmox-9-2-2-kernel-7-0-2-6-pve-novacore-conflict.183800/) ·
+[NVIDIA 580.x / Kernel 7](https://forum.proxmox.com/threads/nvidia-580-x-kernel-7-0-incompatibility-on-trixie.183421/)
 
 ### Why This Stack?
 
@@ -308,14 +394,26 @@ docker compose restart immich-server
 
 ## 🛠️ Troubleshooting
 
-### Proxmox-Kernel-Crash nach Update (historisch)
-Nach Crashes durch Kernel-Update + manuellem NVIDIA-.run-Treiber:
+### Proxmox-/NVIDIA-Kernel-Update
+
+Aktueller Sollzustand: Host-Treiber aus dem offiziellen NVIDIA-Repo, Branch 610,
+Open DKMS. Kein `.run`-Installer für den Host. Vor jedem Kernel-Reboot prüfen:
+
 ```bash
-apt-mark unhold proxmox-kernel-7.0 proxmox-default-kernel
-nvidia-uninstall
-apt install nvidia-driver-headless nvidia-open-kernel-dkms  # apt-verwaltet, keine manuellen Rebuilds
-sed -i 's/^GRUB_DEFAULT=.*/GRUB_DEFAULT=0/' /etc/default/grub
-update-grub
+dkms status
+modinfo -k "$(uname -r)" nvidia | grep -E 'filename|version|vermagic'
+grep -R -E 'blacklist (nova|nova_core|nouveau)' /etc/modprobe.d
+apt-get check
+```
+
+Vor dem Boot eines **neu installierten** Kernels dessen exakte Version ebenfalls
+mit `modinfo -k <kernel> nvidia` prüfen. Falls ein neuer Kernel nicht funktioniert,
+6.17 einmalig als nächsten Boot auswählen:
+
+```bash
+proxmox-boot-tool kernel pin 6.17.13-13-pve --next-boot
+proxmox-boot-tool refresh
+reboot
 ```
 
 ### Container wird OOM-gekillt (neues Memory-Limit zu knapp)
@@ -407,6 +505,11 @@ deaktiviert (spiceproxy, nfs-blkmap, postfix), CPU-Governor schedutil, HDD APM 1
 **Maßnahmen**: 7 Dienste gestrichen (~430MB), Memory-Limits für alle Container, Immich-ML
 Model-TTL, RAM-Budget dokumentiert, Doku auf Ist-Zustand konsolidiert.
 
+### 19. Juli 2026 — Kernel 7 / NVIDIA 610
+**Problem**: Kernel 7.0.6 ohne passendes NVIDIA-Modul; Treiber 580.105 und NovaCore-Konflikt.
+**Fix**: NVIDIA 610 Open DKMS paketverwaltet, NovaCore-Blacklist, Kernel 7.0.14-5,
+GRUB-/APT-Pins bereinigt. **Ergebnis**: Boot, NVENC, CUDA/TensorRT und alle Container getestet.
+
 ## 🔗 Netzwerk-Übersicht
 
 | Service | URL | Ort |
@@ -446,5 +549,5 @@ Model-TTL, RAM-Budget dokumentiert, Doku auf Ist-Zustand konsolidiert.
 ---
 
 **Infrastructure Version**: Juli 2026
-**Last Major Update**: RAM-Budget, Service-Ausmisten, Memory-Limits
+**Last Major Update**: Proxmox Kernel 7.0.14-5 / NVIDIA 610.43.02
 **Maintained By**: Andy Girrbach
