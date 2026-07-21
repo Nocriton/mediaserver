@@ -5,7 +5,7 @@
 # 
 # VORAUSSETZUNG: EVCC Integration in HA installiert
 # Falls nicht: HACS → Add-on suchen "EVCC" oder über EVCC_API
-# Dein EVCC läuft auf 192.168.20.206:7070
+# Dein EVCC läuft auf mediaserver.girrbach:7070 (192.168.30.32)
 #
 # Nützliche EVCC Sensoren (prüfe deine genauen Entity-IDs):
 #   sensor.evcc_pv_power          — Solarleistung (Watt)

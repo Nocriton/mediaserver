@@ -1,7 +1,7 @@
 # ============================================================================
 # Immich-Backup: Server -> lokaler Rechner (Spiegel + DB-Dump)
 # ============================================================================
-# Spiegelt die Original-Fotos (/data/media/immich-archive/library) nach
+# Spiegelt die Original-Fotos (/data/immich-library) nach
 # G:\immich und kopiert den neuesten naechtlichen DB-Dump von Immich mit.
 #
 # Verhalten wie der fruehere manuelle WinSCP-Sync:
@@ -22,7 +22,7 @@
 
 param(
     [string]$SshHost = 'mediaserver',
-    [string]$RemoteLibrary = '/data/media/immich-archive/library',
+    [string]$RemoteLibrary = '/data/immich-library',
     [string]$RemoteDbBackups = '/data/cache/immich/backups',
     [string]$LocalRoot = 'G:\immich',
     #[string]$LocalRoot = 'C:\Users\andre\OneDrive\Bilder\immich',

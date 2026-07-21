@@ -1,6 +1,21 @@
 # MediaServer Infrastructure
 
-Complete Docker-based media server stack running on Proxmox VE with GPU acceleration and optimized storage tiering.
+Infrastructure monorepo for several self-hosted subprojects running around a
+Proxmox VE host. Docker Compose is one implementation mechanism, not the
+project boundary. The authoritative project map is
+[`.ai/PROJECTS.md`](.ai/PROJECTS.md).
+
+Betriebliche Prüfungen und Änderungen werden grundsätzlich über den SSH-Einstieg
+`mediaserver` begonnen:
+
+```bash
+ssh mediaserver
+```
+
+Von dort aus sind die jeweils nötigen Host-, VM-, LXC- oder Docker-Prüfungen
+auszuführen. Ob die aktuelle Sitzung bereits auf dem Proxmox-Host oder in einer
+verwalteten Gastumgebung landet und welche Rechte verfügbar sind, wird vor
+zustandsverändernden Arbeiten geprüft.
 
 ## 🎯 Overview
 
@@ -19,10 +34,10 @@ This infrastructure provides a self-hosted media automation and management platf
 
 ```
 Proxmox VE 9.2.3 (Host: 192.168.30.2, 15GB RAM)
-├── VM 100: haos11.3 (Home Assistant OS, 192.168.20.2)
-├── LXC 103: adguard (DNS/Ad-Blocking, 192.168.30.3)
-└── LXC 102: docker (mediaserver.girrbach: 192.168.30.32)
-    ├── Docker Compose Stack: mediaserver/
+├── VM 100: haos11.3 (Home Assistant OS, 192.168.20.2; virtio-scsi-single)
+├── LXC 103: adguard (Debian 13, DNS/Ad-Blocking, 192.168.30.3)
+└── LXC 102: docker (Debian 13, mediaserver.girrbach: 192.168.30.32)
+    ├── Subproject: mediaserver/ (Docker Compose)
     │   ├── VPN (Gluetun WireGuard)
     │   ├── Prowlarr (via VPN)
     │   ├── SABnzbd (Usenet)
@@ -31,29 +46,35 @@ Proxmox VE 9.2.3 (Host: 192.168.30.2, 15GB RAM)
     │   ├── Seerr
     │   └── UmlautAdaptarr
     │
-    ├── Docker Compose Stack: platform/
+    ├── Subproject: platform/ (Docker Compose)
     │   ├── Homepage Dashboard
     │   ├── Dozzle (Logs), Watchtower (Updates)
     │   └── Duplicati (Backups)
     │
-    ├── Docker Compose Stack: immich/
+    ├── Subproject: immich/ (Docker Compose)
     │   ├── Immich Server
     │   ├── Machine Learning (CUDA)
     │   ├── PostgreSQL 14 (VectorChord)
     │   └── Redis (Valkey)
     │
-    ├── Docker Compose Stack: energy/
+    ├── Subproject: energy/ (Docker Compose)
     │   └── evcc (EV Charging, host network)
     │
-    └── Docker Compose Stack: homeassistant/  [noch nicht deployed]
+    └── Subproject: homeassistant/ (nur Mosquitto-Compose hier) [noch nicht deployed]
         └── Mosquitto (MQTT Broker)
 ```
+
+Das Unterprojekt `proxmox/` dokumentiert den gemeinsamen Hostbetrieb dieser
+Architektur: Proxmox, VM 100, LXCs 102/103, Kernel/GPU, Storage und
+Ressourcenbudget. Die darauf laufenden Fach- und Betriebsdienste bleiben in
+ihren jeweiligen Unterprojekten.
 
 > **Hinweis**: Home Assistant läuft NICHT extern, sondern als VM 100 auf demselben
 > Proxmox-Host — relevant fürs RAM-Budget (siehe unten). Der Ordner `homeassistant/`
 > in diesem Repo enthält HA-Dashboards/Automationen (werden manuell in HA eingespielt,
-> siehe `homeassistant/SETUP_GUIDE.md`) plus einen noch nicht deployten Mosquitto-Stack.
-> Aktiver MQTT-Broker laut Netzwerk-Doku: 192.168.30.7 — vor Deployment klären, sonst Doppelung.
+> siehe `homeassistant/SETUP_GUIDE.md`) plus einen historischen, nicht produktiven
+> Mosquitto-Teststand. Produktiv laufen Mosquitto, Home-Assistant-Matter-Hub, Studio
+> Code und Zigbee2MQTT als Home-Assistant-Apps.
 
 ### Infrastructure Layers
 
@@ -78,7 +99,7 @@ behoben; der Host läuft und bootet jetzt regulär mit `7.0.14-5-pve`.
 | Fallback | `6.17.13-13-pve` bleibt installiert und im erweiterten GRUB-Menü auswählbar |
 | GPU | GTX 1660 SUPER (Turing, `10de:21c4`), am Host vom `nvidia`-Treiber gebunden |
 | NVIDIA-Treiber Host | Offizielles NVIDIA-Debian-13-Repo, Branch-Pin 610, Open DKMS `610.43.02` |
-| NVIDIA Userspace LXC 102 | Passendes `610.43.02`-Userspace-Runfile mit `--no-kernel-modules` (LXC hat keinen eigenen Kernel) |
+| NVIDIA Userspace LXC 102 | Debian 13; passendes `610.43.02`-Userspace-Runfile mit `--no-kernel-modules` (LXC hat keinen eigenen Kernel) |
 | DKMS | `610.43.02` installiert für 6.17.13-13, 7.0.6-2 und 7.0.14-5 |
 | NovaCore | `nova`/`nova_core` blacklisted; `nova_core` ist in Kernel 7.0.14-5 nicht mehr enthalten |
 | Nouveau | Blacklisted (doppelte Einträge in zwei Dateien) |
@@ -118,7 +139,7 @@ RAM-Änderungen neu bewertet werden.
 1. 6.17 als Rollback gepinnt und den vorherigen `.run`-Installerstand gesichert.
 2. Offiziellen, signierten NVIDIA-Keyring und Debian-13-Paketquelle auf dem Host
    eingerichtet; Treiber-Branch 610 paketverwaltet installiert.
-3. Im Debian-12-LXC dieselbe Treiberversion nur als Userspace installiert. Die
+3. Im damaligen Debian-12-LXC dieselbe Treiberversion nur als Userspace installiert. Die
    NVIDIA-Metapakete werden dort bewusst nicht verwendet, weil sie unnötig ein
    Kernel-DKMS-Paket in den LXC ziehen würden.
 4. `/etc/modprobe.d/blacklist-nova.conf` angelegt und Initramfs aktualisiert.
@@ -147,6 +168,26 @@ Quellen/Abgleich:
 [Kernel-7.0.6 Blackwell/VFIO-Regression](https://forum.proxmox.com/threads/gpu-passthrough-hang-lockup-after-kernel-update-%E2%80%94-rtx-5070-ti-gb203-blackwell-%E2%80%94-7-0-6-2-pve-regression.184197/) ·
 [NovaCore-Konflikt](https://forum.proxmox.com/threads/fix-nvidia-drivers-failing-after-upgrade-to-proxmox-9-2-2-kernel-7-0-2-6-pve-novacore-conflict.183800/) ·
 [NVIDIA 580.x / Kernel 7](https://forum.proxmox.com/threads/nvidia-580-x-kernel-7-0-incompatibility-on-trixie.183421/)
+
+## ✅ Debian-13-LXC- und VM-100-Update (19. Juli 2026)
+
+- LXC 102 (Docker) und LXC 103 (AdGuard) wurden von Debian 12 Bookworm auf
+  Debian 13 Trixie aktualisiert. Debian-, Docker- und NVIDIA-Paketquellen von
+  LXC 102 zeigen auf Trixie/Debian 13 und sind signaturgeprüft.
+- Vor dem Upgrade existieren Rückrollpunkte namens `pre-debian13-20260719`:
+  ein Proxmox-Snapshot für LXC 103 sowie native Snapshots aller vier
+  `ssd_mirror/subvol-102-*`-Datasets für LXC 102. `/media` ist ein externer
+  Bind-Mount und wurde nicht verändert.
+- Beide Paketdatenbanken sind sauber und haben keine ausstehenden Updates oder
+  fehlgeschlagenen systemd-Units. AdGuard beantwortet DNS-Anfragen auf
+  `192.168.30.3:53`.
+- Docker und alle Healthchecks sind nach dem Neustart gesund. Jellyfin-NVENC
+  wurde aktiv getestet; Immich ML bietet weiterhin TensorRT, CUDA und CPU an.
+- Die VM-100-Warnung `iothread is only valid ...` wurde durch Umstellung von
+  `virtio-scsi-pci` auf `virtio-scsi-single` behoben. `iothread=1` bleibt aktiv.
+  VM 100 wurde anschließend kontrolliert neu gestartet; `qm start` und
+  `qm showcmd` erzeugen keine Warnung mehr, der QEMU-Agent und
+  `192.168.20.2` sind erreichbar.
 
 ### Why This Stack?
 
@@ -226,7 +267,8 @@ SSD (600+ MB/s)                    HDD (150-200 MB/s)
 | `/config` | 30GB | ZFS SSD | Service configurations | mp0: subvol-102-disk-1 |
 | `/data/cache` | 200GB | ZFS SSD | Hot data (thumbnails, transcodes, DB) | mp1: subvol-102-disk-3 |
 | `/data/usenet` | 200GB | ZFS SSD | SABnzbd active downloads | mp2: subvol-102-disk-2 |
-| `/data/media` | 11TB | XFS HDD | Original media (photos, movies, TV) | mp3: /dev/sda1 |
+| `/data/media` | 11TB | XFS HDD | Movies, TV und temporäre Immich-Rollback-Bestände | mp3: /dev/sda1 |
+| `/data/immich-library` | 700GB | ZFS SSD mirror | Immich originals | mp4: subvol-102-disk-4 |
 
 ### Storage Distribution
 
@@ -249,11 +291,14 @@ SSD (600+ MB/s)                    HDD (150-200 MB/s)
 ├── incomplete/          Active downloads
 └── complete/            Finished, pending processing
 
+/data/immich-library/ (SSD-ZFS-Mirror - 700GB)
+└── Immich-Originale     501,4GB / 468GiB zum Migrationszeitpunkt
+
 /data/media/ (HDD - 11TB)
-├── immich-archive/
-│   └── library/         480GB (Original photos)
 ├── movies/              4TB   (Radarr managed)
-└── tv/                  2TB   (Sonarr managed)
+├── tv/                  2TB   (Sonarr managed)
+├── immich-archive/      468GiB alte Library-Quelle; temporärer Rollback
+└── immich_old/          ~40GiB Legacy-Cache/DB von Dezember 2025; nicht aktiv
 
 /config/ (SSD - 30GB)
 ├── mediaserver/         17GB  (Jellyfin metadata: 14GB)
@@ -267,6 +312,7 @@ SSD (600+ MB/s)                    HDD (150-200 MB/s)
 | Data Type | Old Location | New Location | Speed Improvement |
 |-----------|--------------|--------------|-------------------|
 | Immich Thumbnails | HDD (150 MB/s) | SSD (600 MB/s) | **10x faster** (2-5s → 0.2s) |
+| Immich Originals | Einzelne XFS-HDD | SSD-ZFS-Mirror | Redundant und schnellere Uploads/Downloads/Jobs |
 | Jellyfin Posters | HDD | SSD | **Instant** after cache |
 | PostgreSQL | Already SSD | SSD | No change (99.5% cache hit) |
 | Video Transcoding | HDD | SSD | 3-5x faster I/O |
@@ -289,7 +335,8 @@ SSD (600+ MB/s)                    HDD (150-200 MB/s)
 #### SSD Pool (ZFS Mirror `ssd_mirror`)
 - 2x Intel SSDSC2BX016T4N Enterprise SSD, 1.6TB (1.45TB usable, RAID-1)
 - `compression=lz4`, `atime=off`, `xattr=sa`, `autotrim=on`
-- `recordsize=16K` für /config (kleine Dateien), `128K` für /data/cache
+- `recordsize=16K` für /config (kleine Dateien), `128K` für /data/cache,
+  `1M` für `/data/immich-library` (große Foto-/Videodateien)
 
 #### HDD
 - WD Red 12TB (WD120EMFZ), XFS, APM 128 (~5min Spin-down)
@@ -316,13 +363,44 @@ Immich uses `/data/` internally (controlled by `UPLOAD_LOCATION` env variable):
 
 ```yaml
 volumes:
-  - /data/media/immich-archive/library:/data/library     # Originals on HDD
+  - /data/immich-library:/data/library                   # Originals on SSD-ZFS mirror
   - /data/cache/immich/thumbs:/data/thumbs               # Hot data on SSD
   - /data/cache/immich/encoded-video:/data/encoded-video # Hot data on SSD
   - /data/cache/immich/profile:/data/profile
   - /data/cache/immich/upload:/data/upload               # Upload staging
   - /data/cache/postgres/immich:/var/lib/postgresql/data # DB on SSD
 ```
+
+### SSD-Migration der Originale (abgeschlossen)
+
+Der Cutover wurde am 19. Juli 2026 um 23:42 Uhr erfolgreich abgeschlossen:
+
+- 158.974 Einträge, davon 158.291 reguläre Dateien, wurden synchronisiert.
+- Logische Gesamtgröße: 501.432.863.020 Bytes (rund 501,4 GB / 468 GiB).
+- Ein abschließender `rsync --dry-run --delete` ergab keine Unterschiede.
+- Der laufende Container bindet `/data/immich-library` nach `/data/library` ein
+  und ist healthy; TensorRT/CUDA und Jellyfin-NVIDIA funktionieren weiterhin.
+- ZFS-Snapshot: `ssd_mirror/subvol-102-disk-4@post-migration-20260719`.
+- Die alte HDD-Quelle `/data/media/immich-archive/library` bleibt vorerst
+  unverändert als Rollback erhalten und wird nur nach separater Freigabe gelöscht.
+
+### Legacy-Bestand `/data/media/immich_old`
+
+Am 19. Juli 2026 geprüft: Der Ordner ist der zurückgebliebene Immich-Stand vor
+dem früheren Cache-/Datenbankumzug auf SSD und **keine zweite Original-Library**.
+Er enthält nur:
+
+- `library/thumbs/` mit alten generierten Vorschaubildern (rund 30 GiB),
+- `library/backups/` mit 14 Dumps von November bis 7. Dezember 2025 (8,0 GB),
+- `postgres/` mit einem alten PostgreSQL-14-Datenverzeichnis (rund 2 GiB).
+
+Gesamtgröße: rund 40 GiB.
+
+Die aktiven SSD-Pfade enthalten dieselben Benutzer-IDs und neuere DB-Backups bis
+Juli 2026. `immich_old` wird deshalb nicht in `/data/immich-library` gemischt und
+bleibt vorerst unverändert als zusätzlicher Rollback-Bestand erhalten. Eine
+Löschung erfolgt frühestens nach erfolgreichem SSD-Cutover, geprüftem lokalen
+Foto-/DB-Backup und separater Freigabe.
 
 ### API Keys
 API-Keys (Andy/admin, Kerstin) liegen in `immich/.env` — nicht im Repo.
@@ -480,7 +558,6 @@ Homepage 3000 · Jellyfin 8096 · Immich 2283 · Seerr 5055 · evcc 7070 · Samb
    → Alle betroffenen Keys/Passwörter neu generieren; danach optional `git filter-repo`.
 2. **Postgres-Port 5432** ist auf dem Host exponiert (`immich/docker-compose.yaml`) — auf
    internes Docker-Netz beschränken, falls kein externer Zugriff nötig.
-3. **Mosquitto-Doppelung klären**: Repo-Stack `homeassistant/` vs. laufender Broker 192.168.30.7.
 4. **HA-VM 6→4 GB und LXC 102 12→8 GB** nach Bewährungsphase der Container-Limits (siehe RAM-Budget).
 
 ## 📊 Performance History
@@ -521,7 +598,6 @@ GRUB-/APT-Pins bereinigt. **Ergebnis**: Boot, NVENC, CUDA/TensorRT und alle Cont
 | evcc | http://192.168.30.32:7070 | Docker (energy-Stack) |
 | Node-RED | http://192.168.30.5:1880 | extern |
 | Zigbee2MQTT | http://192.168.30.4:8080 | extern |
-| MQTT Broker | 192.168.30.7 | extern (s. Security-TODO #3) |
 | Unifi (Dream Machine) | https://192.168.10.1 | extern |
 | Fritz!Box | http://192.168.0.1 | Router |
 
@@ -549,5 +625,5 @@ GRUB-/APT-Pins bereinigt. **Ergebnis**: Boot, NVENC, CUDA/TensorRT und alle Cont
 ---
 
 **Infrastructure Version**: Juli 2026
-**Last Major Update**: Proxmox Kernel 7.0.14-5 / NVIDIA 610.43.02
+**Last Major Update**: Debian 13 für LXC 102/103; VM 100 virtio-scsi-single; Proxmox Kernel 7.0.14-5 / NVIDIA 610.43.02
 **Maintained By**: Andy Girrbach

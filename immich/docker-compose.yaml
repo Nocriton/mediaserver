@@ -6,7 +6,6 @@
 # - Machine Learning (AI features with CUDA)
 # - PostgreSQL (database)
 # - Redis (cache)
-# - Power Tools (admin utilities)
 
 name: immich
 
@@ -28,8 +27,8 @@ services:
       - 2283:2283
     mem_limit: 2g  # Idle ~750MB, Thumbnail-/Metadata-Jobs brauchen Headroom
     volumes:
-      # Original Fotos auf HDD (read-only)
-      - /data/media/immich-archive/library:/data/library
+      # Original-Fotos auf dem redundanten SSD-ZFS-Mirror
+      - /data/immich-library:/data/library
       - /data/cache/immich/thumbs:/data/thumbs
       - /data/cache/immich/encoded-video:/data/encoded-video
       - /data/cache/immich/profile:/data/profile

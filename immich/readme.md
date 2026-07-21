@@ -35,7 +35,7 @@ Zwei Nutzer-Keys (Andy/admin, Kerstin) — liegen in `immich/.env`, nicht im Rep
 .\backup-to-local.ps1           # Fotos spiegeln + neuesten DB-Dump holen
 ```
 
-- Spiegelt `/data/media/immich-archive/library` → `G:\immich` (Vergleich Pfad+Größe,
+- Spiegelt `/data/immich-library` → `G:\immich` (Vergleich Pfad+Größe,
   auf dem Server Gelöschtes wird lokal gelöscht)
 - **Lösch-Bremse**: bricht ab, wenn >10 % gelöscht würden (z. B. Server-Mount weg) —
   Übersteuern nur bewusst mit `-Force`

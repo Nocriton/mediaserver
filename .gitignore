@@ -64,6 +64,9 @@ mediaserver/config/
 **/dispatcharr-config/
 **/gluetun-config/
 
+# UniFi API analysis output (may contain sensitive network and client data)
+unifi/output/
+
 # ============================================================================
 # BACKUP FILES
 # ============================================================================
