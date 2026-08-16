@@ -1,6 +1,6 @@
 # Ausbauplan
 
-Stand: 17. Juli 2026
+Stand: 13. August 2026
 
 ## Projektauftrag
 
@@ -15,6 +15,46 @@ Die Arbeit erfolgt in vertikalen Paketen: Ein Bereich wird nicht erst vollständ
 3. **Family Release:** alle Kernräume, Hausmodi und relevanten Hinweise in einer konsistenten Oberfläche.
 4. **WAF Release:** wichtigste Alltagsszenarien automatisiert und im Pilotbetrieb akzeptiert.
 5. **Premium Release:** Energie, Medien, Sprache und kontextabhängige Erlebnisse auf hohem Niveau.
+
+## Startfreigabe für Live-Änderungen
+
+Ein Arbeitspaket ist erst **Ready**, wenn alle folgenden Punkte für seinen
+konkreten Scope erfüllt sind:
+
+1. Der authentifizierte, lesende Zugriff auf die aktuelle Home-Assistant-
+   Instanz funktioniert über HA-MCP oder einen ausdrücklich gewählten
+   API-/Proxmox-Ersatzweg.
+2. Der Live-Zustand wurde im aktuellen Task neu erhoben. Dokumentierte Audits
+   und Handoffs allein gelten nicht als Laufzeitbeleg.
+3. Jede betroffene Entity, Automation, Dashboard-Ansicht, Integration und
+   Gerätezuordnung ist als produktiv, historisch, Vorschlag oder Waisenkandidat
+   eingeordnet.
+4. Vor Entity-ID- oder Bereichsänderungen sind alle bekannten Verbraucher
+   erfasst. Platzhalter oder nur vermutete Entity-IDs sind kein zulässiger
+   Implementierungsinput.
+5. Für das Paket stehen Sicherung, Rückweg, Stop-Bedingungen und die kleinste
+   aussagekräftige Prüfung fest. Vor größeren Live-Änderungen ist ein aktuelles
+   vollständiges Backup zu verifizieren.
+6. Scope, erwartetes Ergebnis und Abnahme sind so konkret, dass keine
+   zusätzliche Produkt- oder Betriebsentscheidung während der Änderung geraten
+   werden muss.
+
+Repository-Artefakte unter `dashboards/` und `automations/` sind bis zum
+Live-Abgleich nach OQ-005 Referenz- beziehungsweise Vorschlagsdateien. Sie werden
+nicht gesammelt importiert und nicht als Beleg für produktive Entity-IDs
+verwendet. Für jedes übernommene Artefakt wird außerdem festgelegt, ob die
+führende Konfiguration künftig in der Home-Assistant-UI/API oder als
+dateibasierte YAML gepflegt wird und wie der geprüfte Stand ins Repository
+zurückfließt.
+
+Der aktuelle Readiness-Snapshot und die paketweise Freigabe stehen in
+[READINESS.md](READINESS.md). Die drei ersten Pakete wurden am 3. August 2026
+nach erfolgreichem Preflight durch genau drei Luna-Max-Subagents umgesetzt;
+Home-Assistant-Schreibphasen liefen paketweise serialisiert. Das parallele
+Dashboard, die kanonische Spülmaschinen-Fertiglogik und die einzelne
+deaktivierte Heizungs-Entity sind live geprüft. Offen bleiben die reale
+Companion-App-Abnahme, ein vollständiger Spülgang nach der Änderung und die
+längere Heizungs-Logbeobachtung.
 
 ## Arbeitsstrang A – Stabilität und Betrieb
 
@@ -32,7 +72,11 @@ Ziel: Ein belastbares System, das Änderungen und Updates sicher verkraftet.
 - Der Sungrow-Startblocker ist durch das Wechselrichter-Firmwareupdate beseitigt.
 - Home Assistant, Supervisor und HAOS waren beim Health Check aktuell, gesund und unterstützt.
 - Recorder-Datenbank und Proxmox-Ressourcen zeigen derzeit keinen kritischen Engpass.
-- Offen sind die defekten Spülmaschinen-Trigger und der ungültige MQTT-Sollwert von Florians Heizung.
+- Die unsichere direkte Spülmaschinen-Automation ist reversibel deaktiviert;
+  das Blueprint ist die einzige aktive Fertiglogik. Die ungenutzte fehlerhafte
+  MQTT-Number von Florians Heizung ist in der Entity Registry deaktiviert.
+- Offen sind die Ende-zu-Ende-Abnahme beim nächsten echten Spülgang und die
+  längere Logbeobachtung der Heizungs-Entity.
 - Alte Registry-Waisen und die Package-Einbindung von Sungrow werden kontrolliert später bereinigt.
 
 **Abnahme:** Externes, aktuelles Backup; getesteter Restore; keine ungeklärte kritische Warnung; Kernsystem nach Update funktionsfähig.
@@ -64,21 +108,38 @@ Ziel: Ein außergewöhnlich gutes, schnelles und konsistentes Bedienerlebnis.
 - die elf vorhandenen Dashboards nach Nutzung, Redundanz und übertragbarem Inhalt bewerten;
 - einen repräsentativen Raum und die PV-/Energieansicht als Prototypumfang auswählen.
 
-### C2 – Designsystem und Prototyp
+Der MVP-Rahmen ist in `EXPERIENCE.md` bestätigt: Wohnzimmer als Pilotraum,
+Google Pixel 9 und Pixel 8a als primäre Zielgeräte, vorerst kein Wandtablet und
+eine warme, ruhige, hochwertige Designrichtung. Weil die bisherige Nutzung zu
+gering für eine belastbare Rangliste ist, wird die Erhebung der häufigsten
+Aktionen als Hypothesentest im Prototyp durchgeführt und blockiert nicht dessen
+ersten nativen Entwurf. Primärer Nutzungskanal ist die Home-Assistant-
+Companion-App; der Browser bleibt Rückfall- und Diagnoseweg.
 
-- Sections-basiertes Raster, Themes, Farben, Abstände, Icons und Gesten festlegen;
-- neue Startansicht parallel zum Bestand aufbauen;
-- native Tile Cards plus Mushroom auf Smartphone und Wandtablet testen;
-- bei Bedarf einen begrenzten Bubble-Card-Gegenprototyp erstellen;
-- eine primäre Kartenfamilie auswählen;
-- Browser Mod beziehungsweise Kiosk-Strategie für das Wandtablet testen;
-- dynamische Aufmerksamkeitshinweise mit Conditional Cards oder Auto-Entities umsetzen.
+### C2 – Designsystem abgeschlossen, Umsetzung ausstehend
+
+Das normative Ergebnis steht in
+[DASHBOARD_DESIGN.md](DASHBOARD_DESIGN.md). Festgelegt sind Sections-Raster,
+visuelle Tokens, Kartenrollen, Gesten, responsive Wireframes,
+Informationsarchitektur, Migrationsmatrix, Qualitätsbudget und die disjunkten
+Subagent-Pakete `D00` bis `D11`.
+
+- Native Sections, Heading und Tile Cards bilden die Basis.
+- Mushroom ist die einzige primäre Custom-Kartenfamilie.
+- Power Flow Card Plus ist nur als Energie-Fachvisualisierung vorgesehen.
+- Bubble Card, Card Mod, Auto-Entities und Browser Mod gehören nicht zur
+  MVP-Basis; ein Wandtablet ist derzeit kein Zielgerät.
+- Pixel 9, Pixel 8a, Desktop sowie Hell- und Dunkelmodus besitzen getrennte
+  Abnahmekriterien.
+- Dieser Designauftrag hat keine Dashboard-YAML und kein Live-Dashboard
+  implementiert oder verändert.
 
 ### C3 – Family Release
 
 - Startansicht „Zuhause“;
 - konsistente Raum-Subviews;
-- separate Mobil- und Wandtablet-Ansichten;
+- responsive Mobil- und Desktop-Ansichten; eine eigene Tablet-Ansicht erst bei
+  vorhandenem Zielgerät;
 - Klima-, Energie/PV-, Sicherheits-, Medien- und Haushaltsansichten nach tatsächlichem Bedarf;
 - getrennte Administration;
 - dokumentierte Custom-Abhängigkeiten und native Rückfallkarten;
@@ -118,9 +179,12 @@ Jede Automation erhält:
 Ziel: Apps und Extensions schaffen sichtbaren Mehrwert bei beherrschbarer Komplexität.
 
 - vorhandene Apps und HACS-Komponenten inventarisieren;
-- Frontend-Stack gemäß `EXTENSIONS.md` prototypisch bewerten;
-- Mushroom versus Bubble Card auf realen Geräten entscheiden;
-- Browser Mod, Auto-Entities und Card Mod nur für klar definierte Rollen einsetzen;
+- den festgelegten Frontend-Stack gemäß `DASHBOARD_DESIGN.md` paketweise
+  umsetzen und abnehmen;
+- Mushroom nur in seiner definierten Rolle und Power Flow Card Plus nur in der
+  Energieansicht einsetzen;
+- Browser Mod erst bei einem realen Wandtablet und Auto-Entities oder Card Mod
+  nur über ein gesondertes Readiness-Paket bewerten;
 - Matter Hub und gestoppte Matterbridge auf Überschneidung prüfen;
 - Advanced SSH & Web Terminal für Wartung bewerten;
 - optionale Kandidaten wie Music Assistant, adaptive Beleuchtung oder ApexCharts nur anhand realer Szenarien einführen;
@@ -150,13 +214,60 @@ Premium-Funktionen werden einzeln auf Nutzen, Zuverlässigkeit und Akzeptanz gep
 - Dashboard- und Automationsreview halbjährlich durchführen;
 - HACS-/Custom-Komponenten vor größeren Core-Updates prüfen.
 
-## Die nächsten drei Arbeitspakete
+## Nächste Implementierungsfolge
 
-### 1. Health-Check-Restpunkte
+### 0. Readiness-Snapshot – ausschließlich lesend
 
-- aktuelle Leistungs-Entity der Spülmaschine bestimmen und beide defekten Trigger korrigieren oder bestätigte Waisen stilllegen;
-- Ursache des MQTT-Werts `0` für Florians Heizungs-Sollwert klären;
+- authentifizierten HA-MCP-Zugriff mit einer Tool- und Live-Context-Abfrage
+  nachweisen;
+- Systemzustand, Reparaturhinweise, Backups, Apps/Integrationen,
+  HACS-/Frontend-Komponenten, Etagen, Bereiche, Geräte, Entitäten,
+  Automationen und Dashboards aktuell inventarisieren;
+- für Spülmaschine und Florians Heizungs-Sollwert die betroffenen Entities,
+  Quellen und Verbraucher vollständig erfassen, ohne sie zu ändern;
+- die vorhandenen Repository-YAMLs gegen den Live-Bestand als produktiv,
+  historisch oder Vorschlag klassifizieren;
+- die vorläufigen Nutzungshypothesen aus `EXPERIENCE.md` für den Test in der
+  Companion-App auf beiden Pixel-Geräten vorbereiten;
+- aktuellen Backupstatus, externes Ziel und Restore-Nachweis erfassen.
+
+**Abnahme:** Authentifizierte Live-Abfrage erfolgreich; OQ-005 ist für den Scope
+des ersten Implementierungspakets geklärt; keine ungeprüfte Entity-ID im Paket;
+Sicherung, Rückweg und Prüfplan sind dokumentiert; benötigte
+Produktentscheidungen liegen vor.
+
+**Status nach erneuter Prüfung am 13. August 2026:** Die technische
+Live-Inventur und der wiederholte Preflight sind abgeschlossen.
+Belegt sind ein gesunder Core 2026.8.1, gültige Konfiguration, das vollständige
+lokale Backup `8b6738b7` von heute sowie der im Task geladene Community-MCP
+8.2.0. Ein paketfremder Reparaturhinweis verlangt nach einem HACS-Update von
+`ha_washdata` einen Neustart; er wird in diesem Paket nicht verändert.
+Dashboard und Florians Heizung waren fachlich
+Ready. Für die Spülmaschine war ein produktiver Nous-Leistungssensor belegt;
+die direkte alte Automation hatte beim Wiederverbinden nachweislich falsch
+ausgelöst. Die zustandsbehaftete Blueprint-Automation ist nun die einzige
+aktive kanonische Logik; die Fertigmeldung geht ausdrücklich an Pixel 9 und
+Pixel 8a. Damit sind alle drei Pakete umgesetzt. Luna Max war mit Reasoning
+`max` tatsächlich
+auswählbar; genau drei entsprechende Subagents wurden eingesetzt. Details,
+Sicherungen, Rückwege und offene Prüfungen stehen in
+[READINESS.md](READINESS.md).
+
+### 1. Health-Check-Restpunkte – erster Scope umgesetzt
+
+- direkte unsichere Spülmaschinen-Automation ist stillgelegt, Blueprint ist die
+  einzige aktive Fertiglogik und der Threshold-Helper ist bereinigt;
+- ungenutzte fehlerhafte MQTT-Number von Florians Heizung ist reversibel
+  deaktiviert; Climate-Entity und Sollwert blieben unverändert;
 - externes Backupziel und Restore-Status verifizieren.
+
+Vor dem Eingriff werden die beiden Automationen und alle weiteren Verbraucher
+exportiert beziehungsweise lesend erfasst. Nach der Änderung folgen mindestens
+Home-Assistant-Konfigurationsprüfung, Referenzsuche, Logprüfung und ein
+kontrollierter Funktions- oder Trace-Test. Das gewünschte Verhalten für den
+Heizungswert ist bestätigt: Die optionale Timer-Funktion wird nicht genutzt.
+Freigegeben und umgesetzt wurde nur das Deaktivieren dieser einzelnen Entity,
+nicht eine Änderung an Quelle, Grenzwert, Climate-Entity oder Solltemperatur.
 
 ### 2. Minimales Hausmodell für die neue UX
 
@@ -164,12 +275,28 @@ Premium-Funktionen werden einzeln auf Nutzen, Zuverlässigkeit und Akzeptanz gep
 - `Klo` anlegen und `Hidden`-Migration vorbereiten;
 - einen repräsentativen Raum vollständig für den Dashboard-Prototyp bereinigen.
 
-### 3. Experience MVP starten
+Dieses Paket ändert keine Entity-ID beiläufig. Vor der `Hidden`-Migration wird
+die vollständige aktuelle Geräte- und Bereichszuordnung gesichert; der Bereich
+wird erst entfernt, wenn jedes produktive Gerät einen bestätigten physischen
+Raum oder eine bewusst dokumentierte Infrastrukturzuordnung besitzt.
+
+### 3. Experience MVP – nativer Hybridstand umgesetzt
 
 - Zielgeräte und häufigste Familienaktionen erfassen;
 - neues paralleles Dashboard mit Sections anlegen;
 - Startansicht, einen Raum, Aufmerksamkeitshinweise und PV-Kompaktstatus mit echten Entitäten prototypisieren;
 - native Karten plus Mushroom testen und eine kleine Bubble-Card-Variante nur bei erkennbarem Mehrwert gegenüberstellen;
 - WAF-Test mit einer nicht administrierenden Person durchführen.
+
+`Zuhause Beta` verwendet native Sections, Tiles, Shortcut-Navigation und
+zustandsabhängige Visibility. Die Startansicht zeigt Klima und Spülmaschine
+kompakt, danach Klima-Steuerung, Wohnzimmer-Ziel und Sonos. Das Wohnzimmer ist
+eine Subview; inaktive Medien bleiben kompakt, aktive Sonos-Wiedergabe wird
+prominent und der aktuell `unavailable` gemeldete LG-TV ausgeblendet. Der Stand
+mit Config-Hash `734e0db14fc81c91` wurde im Browser auf den
+Viewport-Abmessungen von Pixel 9 und Pixel 8a ohne horizontalen Überlauf
+geprüft. Die reale Companion-App-Abnahme sowie Hell-/Dunkelmodus bleiben offen.
+Mushroom ist installiert, für diesen Stand aber bewusst nicht funktionskritisch;
+eine Bubble-Card-Variante wird nur bei später belegtem Mehrwert ergänzt.
 
 Damit wird das gewünschte hohe Niveau früh sichtbar, während die technische Bereinigung in überprüfbaren Paketen weiterläuft.

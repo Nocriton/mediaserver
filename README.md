@@ -169,6 +169,25 @@ Quellen/Abgleich:
 [NovaCore-Konflikt](https://forum.proxmox.com/threads/fix-nvidia-drivers-failing-after-upgrade-to-proxmox-9-2-2-kernel-7-0-2-6-pve-novacore-conflict.183800/) ·
 [NVIDIA 580.x / Kernel 7](https://forum.proxmox.com/threads/nvidia-580-x-kernel-7-0-incompatibility-on-trixie.183421/)
 
+## ✅ NVIDIA-Userspace-Drift behoben (14. August 2026)
+
+Nach einem Host-Treiberupdate wurde Jellyfin am 13. August beendet und konnte
+nicht mehr starten. Der Proxmox-Host lud `610.57.04`, während der Docker-LXC
+noch NVML/CUDA `610.43.02` aus dem alten, nicht paketverwalteten Userspace
+verwendete. Belegt waren:
+
+- Jellyfin und Immich ML: Exit 128 im NVIDIA-Prestart-Hook;
+- `nvidia-smi`: `Failed to initialize NVML: Driver/library version mismatch`;
+- Kernel-Log: API-Mismatch zwischen `610.43.02` und `610.57.04`;
+- nicht-GPU-Container liefen weiter.
+
+Die Reparatur installierte im LXC den apt-verwalteten CUDA/NVML-Userspace
+`610.57.04`, passend zum Host. `nvidia-smi`, `nvidia-container-cli info`,
+Jellyfin-Healthcheck, HTTP auf Port 8096 und NVENC-Erkennung sind danach
+erfolgreich. Der wiederholbare Preflight liegt in
+[`mediaserver/gpu-preflight.sh`](mediaserver/gpu-preflight.sh) und wird vor
+jedem Stack-Start ausgeführt.
+
 ## ✅ Debian-13-LXC- und VM-100-Update (19. Juli 2026)
 
 - LXC 102 (Docker) und LXC 103 (AdGuard) wurden von Debian 12 Bookworm auf

@@ -1,6 +1,6 @@
 # Erlebnis-, Dashboard- und WAF-Konzept
 
-Stand: 17. Juli 2026
+Stand: 3. August 2026
 
 ## 1. Produktziel
 
@@ -23,6 +23,35 @@ Die Dashboards beantworten in wenigen Sekunden drei Fragen:
 
 Technische Diagnose wird nicht in das Familien-Dashboard gemischt. Smartphone und Wandtablet erhalten eigene, auf das Gerät zugeschnittene Ansichten; ein Desktop-Layout wird nicht nur verkleinert.
 
+### Bestätigter MVP-Rahmen
+
+Stand: 2. August 2026
+
+- Der erste vollständig ausgearbeitete Pilotraum ist das Wohnzimmer.
+- Primäre Zielgeräte sind ein Google Pixel 9 und ein Google Pixel 8a.
+- Ein Wandtablet ist derzeit nicht vorhanden. Eine eigene Tablet-Ansicht und
+  Kiosk-/Browser-Mod-Entscheidungen sind deshalb kein Bestandteil des ersten
+  MVP, die Architektur soll eine spätere Ergänzung aber nicht verbauen.
+- Die visuelle Richtung ist warm, ruhig und hochwertig. Zustandsklarheit,
+  Lesbarkeit und Geschwindigkeit bleiben wichtiger als Dekoration.
+- Die Smartphones werden primär über die Home-Assistant-Companion-App genutzt.
+  Ein mobiler Browser bleibt nur Rückfall- und Diagnoseweg.
+
+Da Home Assistant bisher zu wenig genutzt wird, lassen sich häufigste Aktionen
+und Ärgernisse noch nicht belastbar aus Gewohnheiten ableiten. Der erste
+Prototyp arbeitet deshalb mit fünf ausdrücklich vorläufigen Nutzungshypothesen:
+
+1. im Wohnzimmer eine Lichtstimmung wählen;
+2. offene Fenster beziehungsweise einen relevanten Ausnahmezustand erkennen;
+3. die Raumtemperatur verstehen und ändern;
+4. aktive Medien erkennen und pausieren;
+5. eine eindeutige Aktion wie `Alles aus` oder `Gute Nacht` auslösen.
+
+Diese Hypothesen werden nicht als bestätigte Anforderungen behandelt. Eine
+kurze unmoderierte Bedienprobe auf beiden Pixel-Geräten entscheidet, welche
+Aktionen tatsächlich auf die Startansicht gehören und welche Reibungspunkte
+behoben werden müssen.
+
 ## 3. Dashboard-Architektur
 
 ### Technische Basis
@@ -34,7 +63,12 @@ Technische Diagnose wird nicht in das Familien-Dashboard gemischt. Smartphone un
 - genau eine primäre Custom-Card-Familie im Familien-Dashboard;
 - Custom CSS nur zentral und nachvollziehbar.
 
-Für den ersten Prototyp werden native Karten plus Mushroom bevorzugt. Bubble Card ist eine alternative Pilotvariante, nicht eine zweite flächendeckende Kartenwelt. Die Auswahl fällt nach einem Test auf den realen Zielgeräten.
+Für die neue Oberfläche sind native Karten plus Mushroom als einzige primäre
+Custom-Kartenfamilie festgelegt. Spezialisierte Visualisierungen dürfen nur in
+der zugehörigen Funktionsansicht eingesetzt werden. Bubble Card bleibt ein
+möglicher Gegenprototyp, falls die reale Geräteabnahme einen konkreten,
+anderweitig nicht lösbaren Bediennachteil zeigt. Die verbindlichen
+Implementierungsregeln stehen in [DASHBOARD_DESIGN.md](DASHBOARD_DESIGN.md).
 
 ### Startansicht „Zuhause“
 
@@ -71,7 +105,10 @@ Die meistgenutzte Aktion darf direkt auf der Raumkarte liegen. Details öffnen s
 
 ## 4. Designsystem
 
-Vor dem flächigen Ausbau werden feste Regeln beschlossen:
+Die normative Vorgabe für Raster, Kartenrollen, Farben, Größen, Gesten,
+Subagent-Pakete und Abnahme steht in
+[DASHBOARD_DESIGN.md](DASHBOARD_DESIGN.md). Für das Produkterlebnis gelten
+zusätzlich diese Grundsätze:
 
 - ein helles und ein dunkles Theme mit identischer Zustandslogik;
 - eine primäre Akzentfarbe sowie feste Farben für Erfolg, Warnung und Fehler;
@@ -120,9 +157,11 @@ Ziel: acht von acht Aufgaben beim ersten Versuch, überwiegend mit einer und nie
 
 Besonders WAF-starke Kandidaten sind adaptive Beleuchtung, Haus-verlassen/Nach-Hause, Morgen/Nacht, Fenster-Heizungs-Logik, Fertigmeldungen für Haushaltsgeräte, angenehme Beschattung sowie kontextbezogene Energiehinweise.
 
-## 7. Umgang mit den elf bestehenden Dashboards
+## 7. Umgang mit den bestehenden Dashboards
 
-Die bestehenden Dashboards werden nicht pauschal gelöscht. Sie werden nach Nutzung, Zielgruppe, Redundanz, defekten Referenzen und übertragbarem Inhalt bewertet.
+Die elf Bestandsdashboards und das parallele `Zuhause Beta` werden nicht
+pauschal gelöscht. Sie werden nach Nutzung, Zielgruppe, Redundanz, defekten
+Referenzen und übertragbarem Inhalt bewertet.
 
 - `Administration` bleibt als technische Ausgangsbasis.
 - `PV` und `Klima` liefern fachliche Inhalte für neue Funktionsansichten.
@@ -139,5 +178,6 @@ Der neue Prototyp entsteht parallel. So wird das Qualitätsziel früh sichtbar, 
 - Keine dauerhaften Fehler in Browserkonsole oder Home-Assistant-Protokoll durch Dashboard-Komponenten.
 - Maximal eine primäre Custom-Card-Familie.
 - Jede Custom-Komponente besitzt Registereintrag, Updateweg und Rückfalloption.
-- Änderungen werden zuerst in einer Testansicht auf Smartphone und Wandtablet geprüft.
+- Änderungen werden zuerst auf Pixel 9 und Pixel 8a geprüft; eine spätere
+  Wandtablet-Ansicht erhält eine eigene Abnahme.
 - Nach Home-Assistant- und HACS-Updates erfolgt ein Kurztest der Kernaktionen.

@@ -1,185 +1,614 @@
-# ============================================================
-# CLIMATE & VELUX AUTOMATIONS
-# ============================================================
-# HOW TO ADD:
-# Option A (Recommended): Settings → Automations → + Add → 
-#   3-dot menu → "Edit as YAML" → paste each automation block
+# VELUX Sommerklima und Sicherheitsverriegelung
 #
-# Option B (File-based): Add to /config/automations.yaml
-#   or include in configuration.yaml as:
-#   automation: !include_dir_merge_list automations/
-# ============================================================
-
-# ─────────────────────────────────────────────────────────────
-# 1. VELUX LÜFTEN — Fenster öffnen wenn CO₂ zu hoch
-# ─────────────────────────────────────────────────────────────
-- id: velux_co2_lueften
-  alias: "VELUX: Lüften bei hohem CO₂"
-  description: "Öffnet VELUX Dachfenster automatisch wenn CO₂ > 1000ppm (nachts nur leicht)"
-  mode: single
-  trigger:
-    - platform: numeric_state
-      entity_id: sensor.velux_sensor_carbon_dioxide_sensor
-      above: 1000
-      for:
-        minutes: 5
-  condition:
-    - condition: state
-      entity_id: cover.velux_window_roof_window
-      state: "closed"
-    # Nur öffnen wenn es nicht regnet (weather check)
-    - condition: not
-      conditions:
-        - condition: state
-          entity_id: weather.forecast_home
-          state: "rainy"
-        - condition: state
-          entity_id: weather.forecast_home
-          state: "pouring"
-        - condition: state
-          entity_id: weather.forecast_home
-          state: "lightning-rainy"
-  action:
-    - service: cover.set_cover_position
-      target:
-        entity_id:
-          - cover.velux_window_roof_window
-          - cover.velux_window_roof_window_2
-      data:
-        position: 15  # Nur leicht öffnen (15%)
-    - service: notify.notify
-      data:
-        title: "🌬️ VELUX öffnet"
-        message: "CO₂ im Schlafzimmer: {{ states('sensor.velux_sensor_carbon_dioxide_sensor') }} ppm — Fenster leicht geöffnet"
-
-# ─────────────────────────────────────────────────────────────
-# 2. VELUX SCHLIESSEN — Bei gutem CO₂ wieder schließen
-# ─────────────────────────────────────────────────────────────
-- id: velux_co2_schliessen
-  alias: "VELUX: Schließen wenn CO₂ wieder ok"
-  description: "Schließt VELUX wenn CO₂ unter 700ppm gesunken ist"
-  mode: single
-  trigger:
-    - platform: numeric_state
-      entity_id: sensor.velux_sensor_carbon_dioxide_sensor
-      below: 700
-      for:
-        minutes: 10
-  condition:
-    - condition: state
-      entity_id: cover.velux_window_roof_window
-      state: "open"
-    # Nicht mitten in der Nacht schließen, wenn jemand bewusst lüftet
-    - condition: time
-      after: "06:00:00"
-      before: "22:00:00"
-  action:
-    - service: cover.close_cover
-      target:
-        entity_id:
-          - cover.velux_window_roof_window
-          - cover.velux_window_roof_window_2
-
-# ─────────────────────────────────────────────────────────────
-# 3. VELUX BEI REGEN SCHLIESSEN
-# ─────────────────────────────────────────────────────────────
-- id: velux_regen_schliessen
-  alias: "VELUX: Sofort schließen bei Regen"
-  description: "Schließt alle VELUX Fenster UND Rollläden bei Regen"
-  mode: single
-  trigger:
-    - platform: state
-      entity_id: weather.forecast_home
-      to:
-        - "rainy"
-        - "pouring"
-        - "lightning-rainy"
-        - "lightning"
-  action:
-    - service: cover.close_cover
-      target:
-        entity_id:
-          - cover.velux_window_roof_window
-          - cover.velux_window_roof_window_2
-          - cover.velux_external_cover_roller_shutter
-          - cover.velux_external_cover_roller_shutter_2
-    - service: notify.notify
-      data:
-        title: "🌧️ Regen — VELUX geschlossen"
-        message: "Alle Dachfenster und Rollläden wurden automatisch geschlossen"
-
-# ─────────────────────────────────────────────────────────────
-# 4. VELUX ABEND — Rollläden bei Sonnenuntergang schließen  
-# ─────────────────────────────────────────────────────────────
-- id: velux_rolllaeden_abend
-  alias: "VELUX: Rollläden bei Sonnenuntergang"
-  description: "Schließt Rollläden automatisch bei Sonnenuntergang"
-  mode: single
-  trigger:
-    - platform: sun
-      event: sunset
-      offset: "+00:30:00"  # 30min nach Sonnenuntergang
-  action:
-    - service: cover.close_cover
-      target:
-        entity_id:
-          - cover.velux_external_cover_roller_shutter
-          - cover.velux_external_cover_roller_shutter_2
-
-# ─────────────────────────────────────────────────────────────
-# 5. VELUX MORGEN — Rollläden bei Sonnenaufgang öffnen
-# ─────────────────────────────────────────────────────────────
-- id: velux_rolllaeden_morgen
-  alias: "VELUX: Rollläden bei Sonnenaufgang"
-  description: "Öffnet Schlafzimmer-Rollläden langsam am Morgen"
-  mode: single
-  trigger:
-    - platform: sun
-      event: sunrise
-      offset: "+00:20:00"
-  condition:
-    - condition: time
-      weekday:
-        - mon
-        - tue
-        - wed
-        - thu
-        - fri
-  action:
-    - service: cover.set_cover_position
-      target:
-        entity_id:
-          - cover.velux_external_cover_roller_shutter
-          - cover.velux_external_cover_roller_shutter_2
-      data:
-        position: 50  # Erstmal nur halb öffnen
-    - delay:
-        minutes: 15
-    - service: cover.open_cover
-      target:
-        entity_id:
-          - cover.velux_external_cover_roller_shutter
-          - cover.velux_external_cover_roller_shutter_2
-
-# ─────────────────────────────────────────────────────────────
-# 6. FENSTER AUF — HEIZUNG RUNTER
-# ─────────────────────────────────────────────────────────────
-# HINWEIS: TRVs haben oft eingebaute Fenstererkennung (Window detection).
-# Diese Automation ist für Räume OHNE TRV-Fenstererkennung gedacht.
-# Im Schlafzimmer machen die VELUX Window detection switches das automatisch.
-
-# ─────────────────────────────────────────────────────────────
-# 7. SKRIPT: Schlafzimmer Schlafen-Modus
-# ─────────────────────────────────────────────────────────────
-# Füge dies zu /config/scripts.yaml hinzu:
+# Kanonische Laufzeitkonfiguration: Home-Assistant-UI/API.
+# Diese Datei spiegelt automation.velux_luften_bei_hohem_co2 mit der stabilen
+# ID 1776720620778. Sie ist kein include_dir-Deploymentartefakt.
 #
-# schlafzimmer_schliessen:
-#   alias: "Schlafzimmer: Schlafen-Modus"
-#   sequence:
-#     - service: cover.close_cover
-#       target:
-#         entity_id:
-#           - cover.velux_window_roof_window
-#           - cover.velux_window_roof_window_2
-#           - cover.velux_external_cover_roller_shutter
-#           - cover.velux_external_cover_roller_shutter_2
+# Benötigte vorhandene Entitäten:
+# - input_boolean.fenster_auto_mode (manuelle Freigabe)
+# - sensor.velux_sensor_temperature_sensor (Innenraum)
+# - sensor.velux_sensor_carbon_dioxide_sensor (Innenraum)
+# - sensor.baiersbronn_mittelta_temperatur (Wetterdienst, kein Außensensor)
+# - je zwei VELUX-Fenster und Roller Shutter (siehe Ziele unten)
+#
+# Bestätigte VELUX-Positionssemantik:
+# - Roller Shutter: 100 = oben, 0 = unten
+# - Dachfenster: 100 = offen, 7 = physisch geschlossen, 0 = verriegelt
+# - Die vier Cover unterstützen Öffnen, Schließen und Positionieren, aber keinen
+#   Stop-Befehl. Fehlfahrten werden deshalb mit der Gegenrichtung zurückgerufen.
+# - Den Regenschutz übernimmt die integrierte VELUX-Regensicherung; diese
+#   Automation enthält deshalb weder Regen-Trigger noch Regenbedingungen.
+#
+# Über die UI/API angelegter Zustandsmerker, absichtlich ohne initial-Wert:
+# - input_boolean.velux_sommerlueftung_geoeffnet
+#
+# Die vier älteren VELUX-Automationen für CO2-Schließen, Regen sowie
+# Sonnenauf- und -untergang bleiben live deaktiviert. Diese Automation ersetzt
+# nur die zuvor aktive, unsichere CO2-Öffnungsautomation.
+
+- id: "1776720620778"
+  alias: "VELUX: Sommerklima und Sicherheitsverriegelung"
+  description: >-
+    Öffnet die Schlafzimmerfenster abends höchstens einmal vollständig (Position
+    100), wenn die Wetterdienst-Temperatur mindestens 2 °C unter der
+    Innentemperatur liegt. Position 7 gilt bei diesen VELUX-Fenstern als physisch
+    geschlossen, Position 0 als verriegelt. Verhindert Öffnen bei Kälte, schließt
+    die automatisch geöffnete Nachtlüftung morgens auf Position 7 und erzwingt
+    die sichere Reihenfolge: Rollläden vollständig hoch (100) vor Fenster auf;
+    Fenster höchstens Position 7 vor Rollläden herunter. Den Regenschutz
+    übernimmt die integrierte VELUX-Regensicherung; diese Automation enthält
+    keine Regenlogik. input_boolean.fenster_auto_mode schaltet die Komfortlogik,
+    nicht die Sicherheitsverriegelung. Da diese VELUX-Geräte keinen Stop-Befehl
+    bereitstellen, werden Fehlfahrten sofort mit einer unterstützten
+    Gegenrichtung zurückgerufen.
+  # Parallel ist für die Verriegelung erforderlich: Öffnen beide Fenster
+  # gleichzeitig, muss jeder Sicherheitslauf ohne Warteschlange sofort reagieren.
+  mode: parallel
+  max: 10
+
+  triggers:
+    - trigger: time_pattern
+      minutes: "/10"
+      id: abend_pruefen
+      note: "Bewertet das Abendfenster; der Tagesmerker verhindert Wiederholungen."
+
+    - trigger: time
+      at: "08:00:00"
+      id: morgens_schliessen
+      note: "Schließt nur eine zuvor von dieser Automation geöffnete Nachtlüftung."
+
+    - trigger: homeassistant
+      event: start
+      id: ha_start
+      note: "Holt ein während eines Neustarts verpasstes morgendliches Schließen nach."
+
+    - trigger: state
+      entity_id: input_boolean.fenster_auto_mode
+      to: "on"
+      id: automatik_ein
+
+    - trigger: numeric_state
+      entity_id: sensor.baiersbronn_mittelta_temperatur
+      below: 14
+      for: "00:10:00"
+      id: zu_kalt
+
+    - trigger: state
+      entity_id: cover.velux_window_roof_window
+      to: opening
+      id: fenster_1_oeffnet
+      note: "Sicherheitsnetz auch für andere Automationen und Bedienungen über Home Assistant."
+
+    - trigger: state
+      entity_id: cover.velux_window_roof_window_2
+      to: opening
+      id: fenster_2_oeffnet
+      note: "Sicherheitsnetz auch für andere Automationen und Bedienungen über Home Assistant."
+
+    - trigger: state
+      entity_id:
+        - cover.velux_external_cover_roller_shutter
+        - cover.velux_external_cover_roller_shutter_2
+      to: closing
+      id: rollladen_schliesst
+      note: "Fährt beide Rollläden sofort wieder hoch, solange mindestens ein Fenster nicht vollständig geschlossen ist."
+
+  conditions: []
+
+  actions:
+    - choose:
+        # Sicherheitsverriegelung: Fenster darf erst nach zwei vollständig
+        # geöffneten Rollläden auf Position 100 fahren.
+        - conditions:
+            - condition: trigger
+              id:
+                - fenster_1_oeffnet
+                - fenster_2_oeffnet
+            - condition: or
+              conditions:
+                - condition: numeric_state
+                  entity_id: cover.velux_external_cover_roller_shutter
+                  attribute: current_position
+                  below: 100
+                - condition: numeric_state
+                  entity_id: cover.velux_external_cover_roller_shutter_2
+                  attribute: current_position
+                  below: 100
+                - condition: state
+                  entity_id: cover.velux_external_cover_roller_shutter
+                  state:
+                    - closing
+                    - unavailable
+                    - unknown
+                - condition: state
+                  entity_id: cover.velux_external_cover_roller_shutter_2
+                  state:
+                    - closing
+                    - unavailable
+                    - unknown
+          sequence:
+            - choose:
+                - conditions:
+                    - condition: trigger
+                      id: fenster_1_oeffnet
+                  sequence:
+                    - action: cover.set_cover_position
+                      target:
+                        entity_id: cover.velux_window_roof_window
+                      data:
+                        position: 7
+                      continue_on_error: true
+                      note: >-
+                        VELUX stellt keinen Stop-Befehl bereit; Position 7 ruft
+                        die Öffnung sofort zurück. Nach vollständig geöffneten
+                        Rollläden wird der Öffnungswunsch nachgeholt.
+                - conditions:
+                    - condition: trigger
+                      id: fenster_2_oeffnet
+                  sequence:
+                    - action: cover.set_cover_position
+                      target:
+                        entity_id: cover.velux_window_roof_window_2
+                      data:
+                        position: 7
+                      continue_on_error: true
+                      note: >-
+                        VELUX stellt keinen Stop-Befehl bereit; Position 7 ruft
+                        die Öffnung sofort zurück. Nach vollständig geöffneten
+                        Rollläden wird der Öffnungswunsch nachgeholt.
+
+            - action: cover.open_cover
+              target:
+                entity_id:
+                  - cover.velux_external_cover_roller_shutter
+                  - cover.velux_external_cover_roller_shutter_2
+              continue_on_error: true
+              note: >-
+                Der Hochfahrversuch läuft unabhängig vom Fenster-Rückruf; der
+                folgende Positionscheck meldet einen Fehlschlag.
+
+            - wait_template: >-
+                {{
+                  state_attr('cover.velux_external_cover_roller_shutter', 'current_position') | int(-1) == 100
+                  and state_attr('cover.velux_external_cover_roller_shutter_2', 'current_position') | int(-1) == 100
+                }}
+              timeout: "00:01:30"
+              continue_on_timeout: true
+
+            - if:
+                - "{{ wait.completed }}"
+              then:
+                - choose:
+                    - conditions:
+                        - condition: trigger
+                          id: fenster_1_oeffnet
+                      sequence:
+                        - action: cover.set_cover_position
+                          target:
+                            entity_id: cover.velux_window_roof_window
+                          data:
+                            position: 100
+                    - conditions:
+                        - condition: trigger
+                          id: fenster_2_oeffnet
+                      sequence:
+                        - action: cover.set_cover_position
+                          target:
+                            entity_id: cover.velux_window_roof_window_2
+                          data:
+                            position: 100
+              else:
+                - action: persistent_notification.create
+                  data:
+                    notification_id: velux_sicherheitsstopp
+                    title: "VELUX-Sicherheitsstopp"
+                    message: >-
+                      Das Fenster wurde auf Position 7 zurückgerufen und bleibt
+                      geschlossen, weil nicht beide Rollläden innerhalb von 90
+                      Sekunden vollständig geöffnet waren.
+
+        # Umgekehrte Verriegelung: Kein Rollladen fährt herunter, bevor beide
+        # Fenster vollständig geschlossen sind.
+        - conditions:
+            - condition: trigger
+              id: rollladen_schliesst
+            - condition: or
+              conditions:
+                - condition: numeric_state
+                  entity_id: cover.velux_window_roof_window
+                  attribute: current_position
+                  above: 7
+                - condition: numeric_state
+                  entity_id: cover.velux_window_roof_window_2
+                  attribute: current_position
+                  above: 7
+                - condition: state
+                  entity_id: cover.velux_window_roof_window
+                  state:
+                    - opening
+                    - closing
+                    - unavailable
+                    - unknown
+                - condition: state
+                  entity_id: cover.velux_window_roof_window_2
+                  state:
+                    - opening
+                    - closing
+                    - unavailable
+                    - unknown
+          sequence:
+            - action: cover.open_cover
+              target:
+                entity_id:
+                  - cover.velux_external_cover_roller_shutter
+                  - cover.velux_external_cover_roller_shutter_2
+              continue_on_error: true
+              note: >-
+                VELUX stellt keinen Stop-Befehl bereit; Hochfahren kehrt eine
+                begonnene Abwärtsfahrt sofort um.
+
+            - parallel:
+                - if:
+                    - condition: or
+                      conditions:
+                        - condition: numeric_state
+                          entity_id: cover.velux_window_roof_window
+                          attribute: current_position
+                          above: 7
+                        - condition: state
+                          entity_id: cover.velux_window_roof_window
+                          state: opening
+                  then:
+                    - action: cover.set_cover_position
+                      target:
+                        entity_id: cover.velux_window_roof_window
+                      data:
+                        position: 7
+                      continue_on_error: true
+                - if:
+                    - condition: or
+                      conditions:
+                        - condition: numeric_state
+                          entity_id: cover.velux_window_roof_window_2
+                          attribute: current_position
+                          above: 7
+                        - condition: state
+                          entity_id: cover.velux_window_roof_window_2
+                          state: opening
+                  then:
+                    - action: cover.set_cover_position
+                      target:
+                        entity_id: cover.velux_window_roof_window_2
+                      data:
+                        position: 7
+                      continue_on_error: true
+              note: >-
+                Nur tatsächlich offene oder öffnende Fenster auf Position 7
+                schließen; bereits bei 0 verriegelte Fenster bleiben verriegelt.
+
+            - wait_template: >-
+                {% set p1 = state_attr('cover.velux_window_roof_window', 'current_position') %}
+                {% set p2 = state_attr('cover.velux_window_roof_window_2', 'current_position') %}
+                {{
+                  is_number(p1)
+                  and is_number(p2)
+                  and (p1 | float) <= 7
+                  and (p2 | float) <= 7
+                  and states('cover.velux_window_roof_window') not in ['opening', 'closing', 'unavailable', 'unknown']
+                  and states('cover.velux_window_roof_window_2') not in ['opening', 'closing', 'unavailable', 'unknown']
+                }}
+              timeout: "00:03:00"
+              continue_on_timeout: true
+
+            - if:
+                - "{{ wait.completed }}"
+              then:
+                - action: cover.close_cover
+                  target:
+                    entity_id:
+                      - cover.velux_external_cover_roller_shutter
+                      - cover.velux_external_cover_roller_shutter_2
+              else:
+                - action: persistent_notification.create
+                  data:
+                    notification_id: velux_sicherheitsstopp
+                    title: "VELUX-Sicherheitsstopp"
+                    message: >-
+                      Die Rollläden blieben oben, weil nicht beide Fenster
+                      innerhalb von drei Minuten vollständig geschlossen waren.
+
+        # Morgen beziehungsweise Nachholen nach HA-Neustart oder erneuter
+        # Freigabe: nur automatisch geöffnete Nachtlüftung schließen.
+        - conditions:
+            - condition: trigger
+              id:
+                - morgens_schliessen
+                - ha_start
+                - automatik_ein
+            - condition: state
+              entity_id: input_boolean.fenster_auto_mode
+              state: "on"
+            - condition: state
+              entity_id: input_boolean.velux_sommerlueftung_geoeffnet
+              state: "on"
+            - condition: or
+              conditions:
+                - condition: trigger
+                  id: morgens_schliessen
+                - condition: and
+                  conditions:
+                    - condition: trigger
+                      id:
+                        - ha_start
+                        - automatik_ein
+                    - condition: time
+                      after: "08:00:00"
+                      before: "18:30:00"
+          sequence:
+            - if:
+                - condition: trigger
+                  id: ha_start
+              then:
+                - delay: "00:02:00"
+
+            - parallel:
+                - if:
+                    - condition: or
+                      conditions:
+                        - condition: numeric_state
+                          entity_id: cover.velux_window_roof_window
+                          attribute: current_position
+                          above: 7
+                        - condition: state
+                          entity_id: cover.velux_window_roof_window
+                          state: opening
+                  then:
+                    - action: cover.set_cover_position
+                      target:
+                        entity_id: cover.velux_window_roof_window
+                      data:
+                        position: 7
+                - if:
+                    - condition: or
+                      conditions:
+                        - condition: numeric_state
+                          entity_id: cover.velux_window_roof_window_2
+                          attribute: current_position
+                          above: 7
+                        - condition: state
+                          entity_id: cover.velux_window_roof_window_2
+                          state: opening
+                  then:
+                    - action: cover.set_cover_position
+                      target:
+                        entity_id: cover.velux_window_roof_window_2
+                      data:
+                        position: 7
+              note: >-
+                Automatisch geöffnete Fenster auf Position 7 schließen; bereits
+                bei 0 verriegelte Fenster bleiben verriegelt.
+
+            - wait_template: >-
+                {% set p1 = state_attr('cover.velux_window_roof_window', 'current_position') %}
+                {% set p2 = state_attr('cover.velux_window_roof_window_2', 'current_position') %}
+                {{
+                  is_number(p1)
+                  and is_number(p2)
+                  and (p1 | float) <= 7
+                  and (p2 | float) <= 7
+                  and states('cover.velux_window_roof_window') not in ['opening', 'closing', 'unavailable', 'unknown']
+                  and states('cover.velux_window_roof_window_2') not in ['opening', 'closing', 'unavailable', 'unknown']
+                }}
+              timeout: "00:03:00"
+              continue_on_timeout: true
+
+            - if:
+                - "{{ wait.completed }}"
+              then:
+                - action: cover.close_cover
+                  target:
+                    entity_id:
+                      - cover.velux_external_cover_roller_shutter
+                      - cover.velux_external_cover_roller_shutter_2
+
+                - wait_template: >-
+                    {{
+                      state_attr('cover.velux_external_cover_roller_shutter', 'current_position') | int(-1) == 0
+                      and state_attr('cover.velux_external_cover_roller_shutter_2', 'current_position') | int(-1) == 0
+                    }}
+                  timeout: "00:01:30"
+                  continue_on_timeout: true
+
+                - if:
+                    - "{{ wait.completed }}"
+                  then:
+                    - action: input_boolean.turn_off
+                      target:
+                        entity_id: input_boolean.velux_sommerlueftung_geoeffnet
+                  else:
+                    - action: persistent_notification.create
+                      data:
+                        notification_id: velux_sicherheitsstopp
+                        title: "VELUX-Sicherheitsstopp"
+                        message: >-
+                          Die Nachtlüftung bleibt als aktiv markiert, weil nicht
+                          beide Rollläden vollständig geschlossen wurden.
+              else:
+                - action: persistent_notification.create
+                  data:
+                    notification_id: velux_sicherheitsstopp
+                    title: "VELUX-Sicherheitsstopp"
+                    message: >-
+                      Die Rollläden blieben oben, weil nicht beide Fenster
+                      vollständig geschlossen wurden.
+
+        # Starke Abkühlung: Fenster auf Position 7 schließen und danach die
+        # Rollläden herunterfahren.
+        - conditions:
+            - condition: trigger
+              id: zu_kalt
+            - condition: state
+              entity_id: input_boolean.fenster_auto_mode
+              state: "on"
+            - condition: state
+              entity_id: input_boolean.velux_sommerlueftung_geoeffnet
+              state: "on"
+          sequence:
+            - parallel:
+                - if:
+                    - condition: or
+                      conditions:
+                        - condition: numeric_state
+                          entity_id: cover.velux_window_roof_window
+                          attribute: current_position
+                          above: 7
+                        - condition: state
+                          entity_id: cover.velux_window_roof_window
+                          state: opening
+                  then:
+                    - action: cover.set_cover_position
+                      target:
+                        entity_id: cover.velux_window_roof_window
+                      data:
+                        position: 7
+                - if:
+                    - condition: or
+                      conditions:
+                        - condition: numeric_state
+                          entity_id: cover.velux_window_roof_window_2
+                          attribute: current_position
+                          above: 7
+                        - condition: state
+                          entity_id: cover.velux_window_roof_window_2
+                          state: opening
+                  then:
+                    - action: cover.set_cover_position
+                      target:
+                        entity_id: cover.velux_window_roof_window_2
+                      data:
+                        position: 7
+              note: >-
+                Bei Kälte nur tatsächlich offene oder öffnende Fenster auf
+                Position 7 schließen; bereits bei 0 verriegelte Fenster bleiben
+                verriegelt.
+
+            - wait_template: >-
+                {% set p1 = state_attr('cover.velux_window_roof_window', 'current_position') %}
+                {% set p2 = state_attr('cover.velux_window_roof_window_2', 'current_position') %}
+                {{
+                  is_number(p1)
+                  and is_number(p2)
+                  and (p1 | float) <= 7
+                  and (p2 | float) <= 7
+                  and states('cover.velux_window_roof_window') not in ['opening', 'closing', 'unavailable', 'unknown']
+                  and states('cover.velux_window_roof_window_2') not in ['opening', 'closing', 'unavailable', 'unknown']
+                }}
+              timeout: "00:03:00"
+              continue_on_timeout: true
+
+            - if:
+                - "{{ wait.completed }}"
+              then:
+                - action: cover.close_cover
+                  target:
+                    entity_id:
+                      - cover.velux_external_cover_roller_shutter
+                      - cover.velux_external_cover_roller_shutter_2
+              else:
+                - action: persistent_notification.create
+                  data:
+                    notification_id: velux_sicherheitsstopp
+                    title: "VELUX-Sicherheitsstopp"
+                    message: >-
+                      Die Rollläden blieben oben, weil die Fenster bei Kälte
+                      nicht innerhalb von drei Minuten auf Position 7 schließen
+                      konnten.
+
+        # Sommerliche Nachtlüftung: maximal einmal zwischen 18:30 und 22:00.
+        - conditions:
+            - condition: trigger
+              id:
+                - abend_pruefen
+                - automatik_ein
+            - condition: state
+              entity_id: input_boolean.fenster_auto_mode
+              state: "on"
+            - condition: state
+              entity_id: input_boolean.velux_sommerlueftung_geoeffnet
+              state: "off"
+            - condition: time
+              after: "18:30:00"
+              before: "22:00:00"
+            - condition: numeric_state
+              entity_id: cover.velux_window_roof_window
+              attribute: current_position
+              below: 8
+            - condition: numeric_state
+              entity_id: cover.velux_window_roof_window_2
+              attribute: current_position
+              below: 8
+            - condition: numeric_state
+              entity_id: sensor.baiersbronn_mittelta_temperatur
+              above: 14.9
+            - condition: or
+              conditions:
+                - condition: numeric_state
+                  entity_id: sensor.velux_sensor_temperature_sensor
+                  above: 24
+                - condition: and
+                  conditions:
+                    - condition: numeric_state
+                      entity_id: sensor.velux_sensor_temperature_sensor
+                      above: 22.5
+                    - condition: numeric_state
+                      entity_id: sensor.velux_sensor_carbon_dioxide_sensor
+                      above: 900
+            - condition: template
+              value_template: >-
+                {% set indoor = states('sensor.velux_sensor_temperature_sensor') %}
+                {% set outdoor = states('sensor.baiersbronn_mittelta_temperatur') %}
+                {{
+                  is_number(indoor)
+                  and is_number(outdoor)
+                  and (outdoor | float) <= (indoor | float) - 2
+                }}
+          sequence:
+            - action: cover.open_cover
+              target:
+                entity_id:
+                  - cover.velux_external_cover_roller_shutter
+                  - cover.velux_external_cover_roller_shutter_2
+
+            - wait_template: >-
+                {{
+                  state_attr('cover.velux_external_cover_roller_shutter', 'current_position') | int(-1) == 100
+                  and state_attr('cover.velux_external_cover_roller_shutter_2', 'current_position') | int(-1) == 100
+                }}
+              timeout: "00:01:30"
+              continue_on_timeout: true
+
+            - if:
+                - "{{ wait.completed }}"
+              then:
+                - action: input_boolean.turn_on
+                  target:
+                    entity_id: input_boolean.velux_sommerlueftung_geoeffnet
+
+                - action: cover.set_cover_position
+                  target:
+                    entity_id:
+                      - cover.velux_window_roof_window
+                      - cover.velux_window_roof_window_2
+                  data:
+                    position: 100
+                  note: >-
+                    Position 100 öffnet die Fenster vollständig; Position 7
+                    wäre physisch geschlossen.
+              else:
+                - action: persistent_notification.create
+                  data:
+                    notification_id: velux_sicherheitsstopp
+                    title: "VELUX-Sicherheitsstopp"
+                    message: >-
+                      Die Fenster blieben geschlossen, weil nicht beide
+                      Rollläden vollständig geöffnet werden konnten.

@@ -1,5 +1,14 @@
 # Smart Home Improvements — Setup Guide
 
+> **Historischer Hinweis (3. August 2026):** Dieses Dokument beschreibt einen
+> früheren Importvorschlag und ist kein aktueller Ausführungsauftrag. Die darin
+> genannten Dashboard- und Automations-YAMLs enthalten ungeprüfte oder
+> historische Entity-IDs und dürfen nicht unverändert eingespielt werden. Für
+> Dashboards gelten [DASHBOARD_DESIGN.md](DASHBOARD_DESIGN.md) und der frische
+> Live-Abgleich; der aktuelle Betriebsstand steht in
+> [READINESS.md](READINESS.md). Im Designauftrag wurde keiner der folgenden
+> Schritte ausgeführt.
+
 ## Was wurde erstellt
 
 ### Dashboards

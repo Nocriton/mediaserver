@@ -1,6 +1,6 @@
 # Apps, Integrationen und Frontend-Erweiterungen
 
-Stand: 17. Juli 2026
+Stand: 3. August 2026
 
 ## 1. Leitlinie
 
@@ -34,17 +34,25 @@ Matterbridge ist aktuell, aber gestoppt. Vor Aktivierung oder Entfernung wird ge
 |---|---|---|---|
 | Native Sections/Tile Cards | responsives Fundament | verbindlicher Standard | nicht erforderlich |
 | HACS | Verwaltung von Community-Komponenten | erforderlich, sobald Custom UI eingesetzt wird | native Oberfläche |
-| Mushroom | konsistente Kartenfamilie | bevorzugter Kandidat für Prototyp | native Tile Cards |
-| Browser Mod | Tablet, Pop-ups, Browser-Navigation | gezielt einsetzen | reguläre Subviews/Dialogs |
-| Auto-Entities | dynamische Warn- und Diagnoselisten | besonders für Aufmerksamkeit/Admin | manuell gepflegte Karten |
-| Card Mod | Theme- und Detailanpassungen | sparsam und zentral | Standard-Theme |
-| Bubble Card | alternative Raum-/Pop-up-UX | begrenzter Gegenprototyp | Mushroom/native Karten |
+| Mushroom | konsistente Kartenfamilie | einzige primäre Custom-Familie | native Tile Cards |
+| Power Flow Card Plus | aktueller Energiefluss | einzige vorgesehene Energie-Fachkarte | native Energie-/Statistikkarten |
+| Browser Mod | Tablet, Pop-ups, Browser-Navigation | nicht im MVP; erst bei realem Wandtablet bewerten | reguläre Subviews/Dialogs |
+| Auto-Entities | dynamische Warn- und Diagnoselisten | nicht im MVP; eigenes Readiness-Paket | manuell gepflegte Conditional Cards |
+| Card Mod | Theme- und Detailanpassungen | nicht im MVP; eigenes Readiness-Paket | Standard-Theme |
+| Bubble Card | alternative Raum-/Pop-up-UX | keine Zielrolle; nur belegter Gegenprototyp | Mushroom/native Karten |
 | ApexCharts Card | anspruchsvolle PV-/Energiecharts | nur bei echtem Analysebedarf | native Statistik-/Energiekarten |
 | Button Card | individuelle Sonderfälle | nicht als Basis | native Tile/Mushroom |
 
 ### Designentscheidung
 
-Mushroom und Bubble Card werden nicht gleichzeitig flächendeckend verwendet. Ein kurzer Vergleich auf realem Smartphone und Wandtablet entscheidet über die primäre Kartenfamilie. Native Karten bleiben für Kernfunktionen erhalten.
+Native Sections, Headings und Tiles bilden die Bedienbasis. Mushroom ist die
+einzige primäre Custom-Kartenfamilie und wird auf Navigation, Szenen und
+zusammengesetzten Status begrenzt. Power Flow Card Plus ist als spezialisierte
+Energievisualisierung zulässig und bildet keine zweite allgemeine
+Bedienfamilie. Bubble Card wird nicht parallel eingeführt; ein Gegenprototyp
+ist erst bei einem konkreten Nachteil in der realen Pixel-Abnahme gerechtfertigt.
+Die vollständige Vorgabe steht in
+[DASHBOARD_DESIGN.md](DASHBOARD_DESIGN.md).
 
 ## 4. Erweiterungen mit möglichem hohem WAF
 
@@ -75,9 +83,18 @@ Eine Erweiterung wird nicht allein wegen guter Screenshots eingeführt. Entschei
 
 Für jede produktive Erweiterung wird folgender Eintrag gepflegt:
 
-| Komponente | Typ | Zweck | Quelle | Version | Updateweg | Kritikalität | Rückfalloption | Prüftermin |
+| Komponente | Typ | Zweck | Quelle | Version am 3. August 2026 | Updateweg | Kritikalität | Rückfalloption | Prüftermin |
 |---|---|---|---|---|---|---|---|---|
-| Beispiel: Mushroom | HACS Dashboard | konsistente Raumkarten | offizielles Repository | offen | HACS | mittel | native Tile Cards | nach HA-Update |
+| Mushroom | HACS Dashboard | Navigation und zusammengesetzter Familienstatus | `piitaya/lovelace-mushroom` | 5.2.2 | HACS | mittel | native Tiles und Shortcuts | nach HA-/HACS-Update |
+| Power Flow Card Plus | HACS Dashboard | verständlicher aktueller Energiefluss | `flixlix/power-flow-card-plus` | 0.3.7 | HACS | niedrig | native Energie-/Statistikkarten | nach HA-/HACS-Update |
+| Energy Sankey Card | HACS Dashboard | optionale Energieflussanalyse | `davet2001/energy-sankey` | 1.0.4 | HACS | niedrig | Power Flow oder native Karten | vor produktiver Nutzung |
+| Helios | HACS Dashboard | optionale 2,5-D-Energieansicht | `ReikanYsora/Helios` | 2026.8.2 | HACS | niedrig | Power Flow oder native Karten | vor produktiver Nutzung |
+| Weather Chart Card | HACS Dashboard | optionale Wetteranalyse | `mlamberts78/weather-chart-card` | 2.4.11 | HACS | niedrig | native Wetterfeatures | vor produktiver Nutzung |
+
+Die fünf Komponenten waren bei der Live-Abfrage am 3. August 2026 installiert
+und ohne angebotenes Update. Das ist eine datierte Momentaufnahme, keine
+Garantie für einen späteren Laufzeitzustand. Card Mod, Auto-Entities und Bubble
+Card sind derzeit nicht als Dashboard-Resource registriert.
 
 Vor größeren Home-Assistant-Updates werden insbesondere Frontend-Erweiterungen auf Kompatibilität geprüft. Nach dem Update folgen Konfigurationsprüfung, Browser-Reload und ein Kurztest auf allen Zielgeräten.
 
@@ -88,6 +105,7 @@ Vor größeren Home-Assistant-Updates werden insbesondere Frontend-Erweiterungen
 - Home Assistant OS Apps und Backups: <https://www.home-assistant.io/common-tasks/os/>
 - HACS Dashboard-Komponenten: <https://www.hacs.xyz/docs/use/repositories/type/dashboard/>
 - Mushroom: <https://github.com/piitaya/lovelace-mushroom>
+- Power Flow Card Plus: <https://github.com/flixlix/power-flow-card-plus>
 - Browser Mod: <https://github.com/thomasloven/hass-browser_mod>
 - Auto-Entities: <https://github.com/thomasloven/lovelace-auto-entities>
 - Bubble Card: <https://github.com/Clooos/Bubble-Card>

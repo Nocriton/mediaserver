@@ -19,10 +19,17 @@ Home Assistant selbst läuft als **VM 100 (haos11.3) auf dem Proxmox-Host**
 
 | Inhalt | Zweck |
 |---|---|
-| `dashboards/` | Lovelace-Dashboards für Familie und Energie; manuell in Home Assistant einspielen |
+| `dashboards/` | historische Lovelace-Entwürfe und Übergabehinweise; nicht ungeprüft einspielen |
 | `automations/` | Automationen für VELUX-Klima, Hausgeräte, Solar, Garten und Routinen |
-| `SETUP_GUIDE.md` | Anleitung zum Einspielen und Entity-ID-Checkliste |
+| `SETUP_GUIDE.md` | historischer Importvorschlag und Entity-ID-Checkliste; kein aktueller Ausführungsauftrag |
 | `docker-compose.yaml` | Mosquitto-Stack; derzeit nicht als produktiver Broker bestätigt |
+
+Die YAML-Dateien unter `dashboards/` und `automations/` sind keine bestätigte
+Kopie der produktiven Home-Assistant-Konfiguration. Sie enthalten teilweise
+Vorschläge, historische Namen oder anzupassende Entity-IDs und dürfen erst nach
+dem Live-Abgleich gemäß OQ-005 einzeln übernommen werden. Der konkrete
+Readiness- und Prüfablauf steht in `PLAN.md`; der aktuelle Live-Zustand sowie
+das Ergebnis der ersten Pakete stehen in [READINESS.md](READINESS.md).
 
 Produktiv als Home-Assistant-Apps beziehungsweise Add-ons laufen derzeit
 Mosquitto, Home-Assistant-Matter-Hub, Studio Code und Zigbee2MQTT. Die im
@@ -65,7 +72,12 @@ Das Projekt ist nicht abgeschlossen, wenn nur Bereiche, Entitäten und Altlasten
 
 - `HANDOFF.md` – Einstiegspunkt für Projektumzug, Zugänge, letzter Zustand und offene Fehler
 - `EXPERIENCE.md` – Zielerlebnis, Dashboard-Architektur und messbare WAF-Anforderungen
+- `DASHBOARD_DESIGN.md` – verbindliches Designsystem und Umsetzungskontrakt für Dashboard-Pakete
 - `EXTENSIONS.md` – kuratierter Stack für Apps, Integrationen und HACS-Erweiterungen
 - `ROOMS.md` – gewünschtes Hausmodell und offene Entscheidungen
 - `AUDIT.md` – technische Ausgangslage; Grundlage, nicht Projektzweck
 - `PLAN.md` – phasenweiser Ausbau mit frühen sichtbaren Ergebnissen
+- `READINESS.md` – aktueller Live-Snapshot, tatsächliches Ergebnis,
+  Sicherungen, Rückwege und offene Abnahmen
+- `START_PROMPT.md` – ausgeführter historischer Startprompt für Preflight,
+  Luna-Max-Delegation und die drei ersten Implementierungspakete

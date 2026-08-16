@@ -32,8 +32,33 @@ Hardlink-freundlich: Radarr/Sonarr und SABnzbd sehen denselben `/data`-Mount.
 
 ```bash
 cd /config/mediaserver
+./gpu-preflight.sh
 docker compose pull && docker compose up -d --remove-orphans
 ```
+
+### NVIDIA-Treiber-Synchronisation
+
+Jellyfin und Immich ML verwenden dieselbe NVIDIA-GPU im Docker-LXC. Der
+Kernel-Treiber kommt vom Proxmox-Host; NVML, CUDA und NVENC liegen im LXC.
+Beide Versionen müssen identisch sein. Vor jedem Stack-Start prüft
+`gpu-preflight.sh` deshalb diese Kopplung sowie die NVIDIA-Container-Runtime.
+
+Nach einem Host-Treiberupdate:
+
+```bash
+cd /config/mediaserver
+./gpu-preflight.sh --repair
+docker start jellyfin immich_machine_learning
+```
+
+`--repair` installiert den passenden, apt-verwalteten NVIDIA-Userspace anhand
+der im LXC sichtbaren Host-Kernelversion. Ein bloßer Jellyfin-Neustart behebt
+keinen `nvml error: driver/library version mismatch`.
+
+Die Versionskopplung ist ein Betriebsvertrag: Der Proxmox-Host darf keinen
+NVIDIA-Treiber aktivieren, für den im LXC kein passender Userspace verfügbar
+ist. Nach einer Reparatur sind `nvidia-smi`, `nvidia-container-cli info`, der
+Jellyfin-Healthcheck und ein echter NVENC-Test zu prüfen.
 
 ## GPU-Transcoding-Notizen (VAAPI-Test, historisch)
 

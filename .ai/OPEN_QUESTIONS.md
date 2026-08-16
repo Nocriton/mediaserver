@@ -8,6 +8,11 @@ Frage durch aktuelle Evidenz oder eine Nutzerentscheidung geklärt werden.
 |---|---|---|---|---|
 | OQ-005 | Home Assistant | Welche Entity-IDs und YAML-Artefakte sind bestätigt produktiv? | Setup- und Vorschlagsdateien enthalten Platzhalter oder historische IDs | vor Änderung Verbraucher und Live-Zustand prüfen |
 
+Der Live-Abgleich für die ersten drei Implementierungspakete ist in
+[`homeassistant/READINESS.md`](../homeassistant/READINESS.md) dokumentiert.
+OQ-005 bleibt für den restlichen, noch nicht inventarisierten Projektbestand
+offen und wird nicht pauschal geschlossen.
+
 ## Pflege
 
 - Eine Frage wird erst geschlossen, wenn Entscheidung oder Beleg dokumentiert ist.

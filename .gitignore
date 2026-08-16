@@ -13,6 +13,8 @@
 **/*secrets*.env
 **/credentials.yaml
 **/*credentials*.yaml
+# Lokale Codex-MCP-Konfiguration kann geheime Serverpfade enthalten
+.codex/config.toml
 
 # Specific secret files (explicit listing)
 immich/.env
